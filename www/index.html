@@ -9,14 +9,14 @@
 <meta name="theme-color" content="#fffbeb">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="icon" type="image/png" href="./icon-192.png">
 <title>NGONLU – Ôn tập &amp; Thi thử</title>
 
 <!-- BỘ NẠP BẢN VÁ OTA TỨC THÌ (CHẠY TRƯỚC KHI DỰNG GIAO DIỆN) -->
 <script>
 (function() {
-  window.__NGONLU_BASE_VERSION__ = '1.2.0';
-  window.__NGONLU_BASE_BUILD__ = 2;
+  window.__NGONLU_BASE_VERSION__ = '1.2.2';
+  window.__NGONLU_BASE_BUILD__ = 4;
   try {
     var params = new URLSearchParams(location.search);
     if (params.get('safe') === '1') {
@@ -848,21 +848,12 @@ main {
 <!-- MÀN HÌNH ĐĂNG NHẬP -->
 <div id="loginScreen">
   <div class="login-card">
-    <div class="login-logo">
-      <svg viewBox="0 0 100 100" width="100%" height="100%">
-        <path d="M25 25 L35 90 Q35 95 50 95 Q65 95 65 90 L75 25 Z" fill="#fef3c7" stroke="#78350f" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M27.5 35 L36 88 Q36 92 50 92 Q64 92 64 88 L72.5 35 Z" fill="#f59e0b"/>
-        <path d="M27.5 35 L72.5 35" stroke="#ea580c" stroke-width="3"/>
-        <rect x="35" y="45" width="16" height="16" rx="3" fill="#fff" opacity="0.8" transform="rotate(15 35 45)"/>
-        <rect x="48" y="60" width="20" height="20" rx="3" fill="#fff" opacity="0.8" transform="rotate(-10 48 60)"/>
-        <rect x="30" y="70" width="14" height="14" rx="3" fill="#fff" opacity="0.8" transform="rotate(25 30 70)"/>
-        <rect x="60" y="5" width="10" height="50" fill="#ef4444" stroke="#78350f" stroke-width="4" transform="rotate(15 60 5)"/>
-        <path d="M15 20 L22 15 L25 22" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
-      </svg>
+    <div class="login-logo" style="border-radius:22px;overflow:hidden;box-shadow:0 8px 22px rgba(234,88,12,0.18);background:#fbf5e6;">
+      <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%0A%20%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%23fbf5e6%22%2F%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22ngonluJuice%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fcdb4a%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23f4ae17%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22ngonluGlass%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220.72%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2220%25%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220.18%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2280%25%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220.14%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220.65%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Cpath%20d%3D%22M266%20238%20L294%20118%20Q297%20104%20310%2099%20L356%2080%22%20fill%3D%22none%22%20stroke%3D%22%23e23b49%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M168%20178%20L344%20178%20L318%20416%20Q315%20436%20294%20438%20L218%20438%20Q197%20436%20194%20416%20Z%22%20fill%3D%22%23efe6d5%22%20fill-opacity%3D%220.55%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%225%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M180%20238%20L332%20238%20L313%20404%20Q311%20418%20294%20420%20L218%20420%20Q201%20418%20199%20404%20Z%22%20fill%3D%22url(%23ngonluJuice)%22%2F%3E%0A%20%20%3Cellipse%20cx%3D%22256%22%20cy%3D%22238%22%20rx%3D%2276%22%20ry%3D%2213%22%20fill%3D%22%23fde26a%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M266%20238%20L236%20392%22%20fill%3D%22none%22%20stroke%3D%22%23e86a24%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%3Cg%20fill%3D%22%23e98a1e%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M250%20348%20Q252%20315%20266%20292%22%20fill%3D%22none%22%20stroke%3D%22%23e98a1e%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M252%20325%20C224%20322%20214%20300%20220%20284%20C238%20286%20252%20302%20252%20325%20Z%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M255%20322%20C256%20286%20276%20268%20302%20270%20C298%20296%20280%20318%20255%20322%20Z%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%20%20%3Cpath%20d%3D%22M168%20178%20L344%20178%20L318%20416%20Q315%20436%20294%20438%20L218%20438%20Q197%20436%20194%20416%20Z%22%20fill%3D%22url(%23ngonluGlass)%22%2F%3E%0A%20%20%3Cellipse%20cx%3D%22256%22%20cy%3D%22178%22%20rx%3D%2288%22%20ry%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20stroke-opacity%3D%220.9%22%2F%3E%0A%3C%2Fsvg%3E" onerror="this.onerror=null;this.src='./icon-512.png';" alt="NGONLU" style="width:100%;height:100%;object-fit:cover;display:block;">
     </div>
     <h2>NGONLU</h2>
     <p class="sub">Đăng nhập tài khoản để ôn tập &amp; đồng bộ đám mây</p>
-    <div class="cloud-pill" id="authCloudStatus" style="margin-bottom:16px;">Đang kết nối đám mây...</div>
+    <div class="cloud-pill" id="authCloudStatus" onclick="retryCloudConnect()" style="margin-bottom:16px;">Đang kết nối đám mây...</div>
 
     <div class="field-wrap">
       <span class="f-ico" data-ico="user" data-size="18"></span>
@@ -882,12 +873,8 @@ main {
   <header class="top-nav">
     <div class="top-nav-inner">
       <button type="button" class="brand-deck-btn" onclick="openDeckPickerSheet()">
-        <div class="mini-logo">
-          <svg viewBox="0 0 100 100" width="100%" height="100%">
-            <path d="M25 25 L35 90 Q35 95 50 95 Q65 95 65 90 L75 25 Z" fill="#fef3c7" stroke="#78350f" stroke-width="5" stroke-linejoin="round"/>
-            <path d="M27.5 35 L36 88 Q36 92 50 92 Q64 92 64 88 L72.5 35 Z" fill="#f59e0b"/>
-            <rect x="60" y="5" width="10" height="50" fill="#ef4444" stroke="#78350f" stroke-width="4" transform="rotate(15 60 5)"/>
-          </svg>
+        <div class="mini-logo" style="border-radius:8px;overflow:hidden;background:#fbf5e6;">
+          <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%0A%20%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%23fbf5e6%22%2F%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22ngonluJuice%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fcdb4a%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23f4ae17%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22ngonluGlass%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220.72%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2220%25%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220.18%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2280%25%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220.14%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220.65%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Cpath%20d%3D%22M266%20238%20L294%20118%20Q297%20104%20310%2099%20L356%2080%22%20fill%3D%22none%22%20stroke%3D%22%23e23b49%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M168%20178%20L344%20178%20L318%20416%20Q315%20436%20294%20438%20L218%20438%20Q197%20436%20194%20416%20Z%22%20fill%3D%22%23efe6d5%22%20fill-opacity%3D%220.55%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%225%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M180%20238%20L332%20238%20L313%20404%20Q311%20418%20294%20420%20L218%20420%20Q201%20418%20199%20404%20Z%22%20fill%3D%22url(%23ngonluJuice)%22%2F%3E%0A%20%20%3Cellipse%20cx%3D%22256%22%20cy%3D%22238%22%20rx%3D%2276%22%20ry%3D%2213%22%20fill%3D%22%23fde26a%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M266%20238%20L236%20392%22%20fill%3D%22none%22%20stroke%3D%22%23e86a24%22%20stroke-width%3D%2216%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%3Cg%20fill%3D%22%23e98a1e%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M250%20348%20Q252%20315%20266%20292%22%20fill%3D%22none%22%20stroke%3D%22%23e98a1e%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M252%20325%20C224%20322%20214%20300%20220%20284%20C238%20286%20252%20302%20252%20325%20Z%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M255%20322%20C256%20286%20276%20268%20302%20270%20C298%20296%20280%20318%20255%20322%20Z%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%20%20%3Cpath%20d%3D%22M168%20178%20L344%20178%20L318%20416%20Q315%20436%20294%20438%20L218%20438%20Q197%20436%20194%20416%20Z%22%20fill%3D%22url(%23ngonluGlass)%22%2F%3E%0A%20%20%3Cellipse%20cx%3D%22256%22%20cy%3D%22178%22%20rx%3D%2288%22%20ry%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%226%22%20stroke-opacity%3D%220.9%22%2F%3E%0A%3C%2Fsvg%3E" onerror="this.onerror=null;this.src='./icon-180.png';" alt="NGONLU" style="width:100%;height:100%;object-fit:cover;display:block;">
         </div>
         <span class="deck-lbl" id="topDeckLabel">Chọn bộ đề</span>
         <span data-ico="chevronDown" data-size="14"></span>
@@ -1020,12 +1007,16 @@ async function loadFirebaseSdk() {
     import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
     import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
     import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
-  ]), 6000);
+  ]), 15000);
   fb = {
     initializeApp: appMod.initializeApp,
     getAuth: authMod.getAuth,
+    initializeAuth: authMod.initializeAuth,
+    browserLocalPersistence: authMod.browserLocalPersistence,
+    inMemoryPersistence: authMod.inMemoryPersistence,
     signInAnonymously: authMod.signInAnonymously,
     getFirestore: fsMod.getFirestore,
+    initializeFirestore: fsMod.initializeFirestore,
     doc: fsMod.doc,
     getDoc: fsMod.getDoc,
     getDocs: fsMod.getDocs,
@@ -1161,23 +1152,83 @@ async function flushPendingSync() {
 
 async function initFirebaseConnection() {
   if (cloudReady && db && fbUser && fb) return true;
-  if (!navigator.onLine) { cloudReady = false; return false; }
+  if (navigator.onLine === false) {
+    window.__LAST_CLOUD_ERROR__ = "Thiết bị đang tắt mạng";
+    cloudReady = false;
+    return false;
+  }
   try {
+    window.__LAST_CLOUD_ERROR__ = "";
     await loadFirebaseSdk();
     if (!fbApp) fbApp = fb.initializeApp(CUSTOM_FIREBASE_CONFIG);
-    if (!auth) auth = fb.getAuth(fbApp);
-    if (!db) db = fb.getFirestore(fbApp);
+
+    // Sửa lỗi treo IndexedDB của Firebase Auth trên iOS WKWebView (capacitor://localhost)
+    if (!auth) {
+      try {
+        auth = fb.initializeAuth(fbApp, {
+          persistence: [fb.browserLocalPersistence, fb.inMemoryPersistence]
+        });
+      } catch (_authErr) {
+        auth = fb.getAuth(fbApp);
+      }
+    }
+
+    // Bắt buộc Long Polling để Firestore kết nối thông suốt trên iOS WebView
+    if (!db) {
+      try {
+        db = fb.initializeFirestore(fbApp, {
+          experimentalForceLongPolling: true,
+          useFetchStreams: false
+        });
+      } catch (_fsErr) {
+        db = fb.getFirestore(fbApp);
+      }
+    }
+
     if (!auth.currentUser) {
-      await withTimeout(fb.signInAnonymously(auth), 6000);
+      await withTimeout(fb.signInAnonymously(auth), 15000);
     }
     fbUser = auth.currentUser;
     cloudReady = !!(db && fbUser && fb);
     return cloudReady;
   } catch (e) {
+    console.error("[NGONLU Cloud]", e);
+    window.__LAST_CLOUD_ERROR__ = (e && (e.code || e.message))
+      ? ((e.code ? e.code + ": " : "") + (e.message || "")).slice(0, 140)
+      : "Không thể kết nối máy chủ Firebase";
     cloudReady = false;
     return false;
   }
 }
+
+async function retryCloudConnect() {
+  const stEl = document.getElementById("authCloudStatus");
+  if (stEl) {
+    stEl.className = "cloud-pill syncing";
+    stEl.innerHTML = ico("cloudSync", 14, "ico-spin") + "<span>Đang kết nối lại đám mây...</span>";
+  }
+  showLoginErr("");
+  const ok = await initFirebaseConnection();
+  if (stEl) {
+    if (ok) {
+      stEl.className = "cloud-pill";
+      stEl.innerHTML = ico("cloudCheck", 14) + "<span>Đã kết nối đám mây NGONLU</span>";
+      startPatchWatcher();
+      if (currentUser) {
+        await flushPendingSync();
+        startUserCloudSync();
+      }
+      toast("Đã kết nối đám mây thành công!", "ok");
+    } else {
+      stEl.className = "cloud-pill offline";
+      stEl.innerHTML = ico("cloud", 14) + "<span>Chưa kết nối · Chạm để thử lại</span>";
+      if (window.__LAST_CLOUD_ERROR__) {
+        showLoginErr("Chi tiết lỗi đám mây: " + window.__LAST_CLOUD_ERROR__);
+      }
+    }
+  }
+}
+window.retryCloudConnect = retryCloudConnect;
 
 async function handleNetworkChange() {
   if (!navigator.onLine) {
@@ -1563,7 +1614,7 @@ async function bootApp() {
       stEl.innerHTML = `${ico('cloudCheck', 14)}<span>Đã kết nối đám mây NGONLU</span>`;
     } else {
       stEl.className = 'cloud-pill offline';
-      stEl.innerHTML = `${ico('cloud', 14)}<span>Ngoại tuyến · Dùng dữ liệu trên máy</span>`;
+      stEl.innerHTML = ico("cloud", 14) + "<span>Chưa kết nối · Chạm để thử lại</span>"; if (window.__LAST_CLOUD_ERROR__) showLoginErr("Lỗi đám mây: " + window.__LAST_CLOUD_ERROR__);
     }
   }
 
@@ -1644,7 +1695,7 @@ async function handleLogin() {
             return;
           }
         }
-        showLoginErr('Chưa kết nối được máy chủ đám mây. Hãy kiểm tra mạng.');
+        showLoginErr("Chưa kết nối được máy chủ đám mây" + (window.__LAST_CLOUD_ERROR__ ? " (" + window.__LAST_CLOUD_ERROR__ + ")" : ". Hãy kiểm tra mạng."));
         return;
       }
     }
