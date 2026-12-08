@@ -1,0 +1,18 @@
+{
+  "name": "ngonlu-ios-app",
+  "version": "1.0.0",
+  "description": "Ứng dụng ôn tập và thi thử NGONLU đóng gói iOS độc lập bằng Capacitor",
+  "private": true,
+  "scripts": {
+    "cap:add:ios": "npx cap add ios",
+    "cap:sync": "npx cap sync ios",
+    "cap:open:ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/ios": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

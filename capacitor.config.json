@@ -1,0 +1,17 @@
+{
+  "appId": "com.ngonlu.app",
+  "appName": "NGONLU",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "iosScheme": "capacitor",
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": true,
+    "backgroundColor": "#fffbeb"
+  }
+}

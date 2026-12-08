@@ -1,0 +1,4175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="NGONLU">
+<meta name="theme-color" content="#fffbeb">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<title>NGONLU – Ôn tập &amp; Thi thử</title>
+
+<!-- BỘ NẠP BẢN VÁ OTA TỨC THÌ (CHẠY TRƯỚC KHI DỰNG GIAO DIỆN) -->
+<script>
+(function() {
+  window.__NGONLU_BASE_VERSION__ = '1.2.0';
+  window.__NGONLU_BASE_BUILD__ = 2;
+  try {
+    var params = new URLSearchParams(location.search);
+    if (params.get('safe') === '1') {
+      localStorage.removeItem('ngonlu_ota_html_v1');
+      localStorage.removeItem('ngonlu_ota_meta_v1');
+      return;
+    }
+    var metaRaw = localStorage.getItem('ngonlu_ota_meta_v1');
+    var otaHtml = localStorage.getItem('ngonlu_ota_html_v1');
+    if (metaRaw && otaHtml && otaHtml.length > 500) {
+      var meta = JSON.parse(metaRaw);
+      if (meta && Number(meta.build) > window.__NGONLU_BASE_BUILD__ && !window.__NGONLU_OTA_BOOTED__) {
+        window.__NGONLU_OTA_BOOTED__ = true;
+        window.__NGONLU_ACTIVE_OTA__ = meta;
+        document.open();
+        document.write(otaHtml);
+        document.close();
+      }
+    }
+  } catch (e) {
+    console.warn('OTA boot skipped:', e);
+  }
+})();
+</script>
+
+<style>
+:root {
+  --bg: #fffbeb;
+  --card: #ffffff;
+  --ink: #451a03;
+  --muted: #78716c;
+  --pri: #f59e0b;
+  --pri2: #ea580c;
+  --ok: #10b981;
+  --bad: #ef4444;
+  --line: #fde68a;
+  --radius: 16px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --top-bar-h: 58px;
+  --tab-bar-h: 64px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  line-height: 1.5;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Responsive container cho cả iPhone và trình duyệt máy tính */
+@media (min-width: 520px) {
+  body {
+    background: #fef3c7;
+    display: flex;
+    justify-content: center;
+  }
+  #appShell, #loginScreen {
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+    box-shadow: 0 0 40px rgba(69, 26, 3, 0.12);
+    background: var(--bg);
+  }
+  .top-nav, .bottom-tab-bar, .sheet-container, .exam-sticky-bar {
+    max-width: 520px;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: 100%;
+  }
+  .sheet-container {
+    transform: translate(-50%, 100%);
+  }
+  .sheet-backdrop.show .sheet-container {
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (min-width: 860px) {
+  #appShell {
+    max-width: 780px;
+  }
+  .top-nav, .bottom-tab-bar, .sheet-container, .exam-sticky-bar {
+    max-width: 780px;
+  }
+}
+
+/* Prevent iOS Safari auto-zoom on form controls */
+input, textarea, select {
+  font-size: 16px !important;
+  font-family: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 14px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+  -webkit-appearance: none;
+  appearance: none;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--pri);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+}
+textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.hidden { display: none !important; }
+
+/* ================= ICON BASE ================= */
+.ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.ico svg { width: 100%; height: 100%; display: block; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.ico-spin svg { animation: spin 1.1s linear infinite; }
+
+/* ================= TOP NAVIGATION BAR (iOS GLASS) ================= */
+.top-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding-top: var(--safe-top);
+  background: rgba(255, 251, 235, 0.86);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(253, 230, 138, 0.85);
+}
+.top-nav-inner {
+  height: var(--top-bar-h);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.brand-deck-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1.5px solid var(--line);
+  border-radius: 99px;
+  padding: 5px 12px 5px 6px;
+  max-width: 58%;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.brand-deck-btn:active { transform: scale(0.97); }
+.brand-deck-btn .mini-logo { width: 28px; height: 28px; flex-shrink: 0; }
+.brand-deck-btn .deck-lbl {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  cursor: pointer;
+}
+.cloud-pill.syncing { background: #fef3c7; color: #b45309; border-color: var(--line); }
+.cloud-pill.offline { background: #f5f5f4; color: var(--muted); border-color: #e7e5e4; }
+.top-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--pri), var(--pri2));
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.28);
+  transition: transform 0.12s;
+}
+.top-avatar:active { transform: scale(0.94); }
+
+/* ================= MAIN SCROLL AREA ================= */
+#appShell {
+  min-height: 100dvh;
+  position: relative;
+}
+main {
+  padding-top: calc(var(--safe-top) + var(--top-bar-h) + 14px);
+  padding-bottom: calc(var(--safe-bottom) + var(--tab-bar-h) + 24px);
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+/* ================= BOTTOM TAB BAR (iOS GLASS) ================= */
+.bottom-tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding-bottom: var(--safe-bottom);
+  background: rgba(255, 251, 235, 0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(253, 230, 138, 0.9);
+}
+.bottom-tab-inner {
+  height: var(--tab-bar-h);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  padding: 0 4px;
+}
+.bottom-tab-inner.has-admin {
+  grid-template-columns: repeat(6, 1fr);
+}
+.tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 6px 2px;
+  cursor: pointer;
+  transition: transform 0.12s, color 0.15s;
+}
+.tab-btn:active { transform: scale(0.92); }
+.tab-btn.active { color: var(--pri2); }
+
+/* ================= CARDS & TYPOGRAPHY ================= */
+.ios-card {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.07);
+}
+.ios-hero {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 1.5px solid #fcd34d;
+  border-radius: 18px;
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.14);
+}
+.ios-hero h1 { font-size: 20px; font-weight: 900; color: var(--ink); margin-bottom: 4px; }
+.ios-hero p { font-size: 13.5px; color: #78350f; }
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 2px 10px;
+}
+.section-head h2 { font-size: 17px; font-weight: 800; color: var(--ink); }
+
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* ================= BUTTONS ================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px solid transparent;
+  border-radius: 13px;
+  padding: 11px 16px;
+  font-weight: 700;
+  font-size: 14.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-pri {
+  background: linear-gradient(135deg, var(--pri), var(--pri2));
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+}
+.btn-ghost { background: #fffbeb; color: var(--ink); border-color: var(--line); }
+.btn-ok { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
+.btn-bad { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+.btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+.btn-full { width: 100%; }
+
+/* ================= iOS SEGMENTED CONTROL ================= */
+.segmented {
+  display: flex;
+  background: #fef3c7;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.seg-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: #78350f;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 4px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.seg-btn.active {
+  background: #fff;
+  color: var(--pri2);
+  box-shadow: 0 2px 6px rgba(69, 26, 3, 0.1);
+}
+
+/* ================= iOS SWITCH ================= */
+.ios-switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.ios-switch input { opacity: 0; width: 0; height: 0; }
+.ios-slider {
+  position: absolute;
+  inset: 0;
+  background: #e7e5e4;
+  border-radius: 99px;
+  transition: 0.2s;
+  cursor: pointer;
+}
+.ios-slider:before {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  left: 2px;
+  top: 2px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+  transition: 0.2s;
+}
+.ios-switch input:checked + .ios-slider { background: var(--pri2); }
+.ios-switch input:checked + .ios-slider:before { transform: translateX(20px); }
+
+/* ================= STATS 2x2 GRID ================= */
+.stats-grid-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.stat-tile {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 15px;
+  padding: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stat-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #fef3c7;
+  color: var(--pri2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.stat-val { font-size: 19px; font-weight: 900; color: var(--ink); line-height: 1.1; }
+.stat-lbl { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+
+/* ================= PROGRESS BAR & CHIPS ================= */
+.progress-bar {
+  height: 9px;
+  background: #fef3c7;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.progress-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--pri), var(--pri2));
+  border-radius: 99px;
+  transition: width 0.3s;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #fef3c7;
+  color: var(--pri2);
+}
+.chip-ok { background: #d1fae5; color: #047857; }
+.chip-bad { background: #fee2e2; color: #b91c1c; }
+.chip-vip { background: #ede9fe; color: #6d28d9; }
+
+/* ================= PRACTICE & EXAM OPTIONS ================= */
+.stem {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 16px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  text-align: left;
+  width: 100%;
+  padding: 14px 13px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.15s, background 0.15s;
+}
+.opt:active:not(:disabled) { transform: scale(0.98); }
+.opt .letter {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: #fef3c7;
+  color: var(--pri2);
+  font-weight: 800;
+  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.opt .otext { flex: 1; padding-top: 2px; line-height: 1.45; }
+.opt.selected { border-color: var(--pri2); background: #fef3c7; }
+.opt.selected .letter { background: var(--pri2); color: #fff; }
+.opt.correct { border-color: var(--ok); background: #ecfdf5; color: #065f46; }
+.opt.correct .letter { background: var(--ok); color: #fff; }
+.opt.wrong { border-color: var(--bad); background: #fef2f2; color: #991b1b; }
+.opt.wrong .letter { background: var(--bad); color: #fff; }
+
+.chosen-badge {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(69, 26, 3, 0.08);
+  color: var(--ink);
+}
+.opt.correct .chosen-badge { background: #a7f3d0; color: #065f46; }
+.opt.wrong .chosen-badge { background: #fecaca; color: #991b1b; }
+
+.result-line {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.result-line.ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.result-line.bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+
+.action-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.swipe-hint {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+/* Sticky exam countdown bar */
+.exam-sticky-bar {
+  position: sticky;
+  top: calc(var(--safe-top) + var(--top-bar-h));
+  z-index: 50;
+  background: rgba(255, 251, 235, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12);
+}
+
+/* ================= NAVGRID IN BOTTOM SHEET ================= */
+.navgrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.navgrid button {
+  padding: 11px 4px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: #fffbeb;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.navgrid button.correct { background: #d1fae5; border-color: var(--ok); color: #065f46; }
+.navgrid button.wrong { background: #fee2e2; border-color: var(--bad); color: #991b1b; }
+.navgrid button.done { background: #fde68a; border-color: var(--pri); color: var(--ink); }
+.navgrid button.cur { background: var(--pri2); border-color: var(--pri2); color: #fff; }
+
+/* ================= SEARCH BAR iOS ================= */
+.ios-search {
+  position: relative;
+  margin-bottom: 12px;
+}
+.ios-search .s-ico {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.ios-search input {
+  width: 100%;
+  padding-left: 40px;
+  border-radius: 99px;
+  background: #fff;
+}
+
+/* ================= UPLOAD PREVIEW BUTTONS ================= */
+.btn-a {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.btn-a.sel { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+/* ================= iOS GROUPED LIST ================= */
+.ios-group {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.ios-group-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border-bottom: 1px solid #fef3c7;
+  font-size: 14.5px;
+  gap: 10px;
+}
+.ios-group-row:last-child { border-bottom: none; }
+.ios-group-row .lbl { color: var(--muted); font-weight: 600; }
+.ios-group-row .val { color: var(--ink); font-weight: 800; text-align: right; }
+
+/* ================= iOS BOTTOM SHEET ================= */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(69, 26, 3, 0.42);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  z-index: 900;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s;
+}
+.sheet-backdrop.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sheet-container {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 88dvh;
+  background: var(--bg);
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  border-top: 2px solid var(--line);
+  padding: 10px 18px calc(var(--safe-bottom) + 20px);
+  display: flex;
+  flex-direction: column;
+  transform: translateY(100%);
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 -10px 35px rgba(69, 26, 3, 0.2);
+}
+.sheet-backdrop.show .sheet-container {
+  transform: translateY(0);
+}
+.sheet-handle {
+  width: 42px;
+  height: 5px;
+  border-radius: 99px;
+  background: #d6d3d1;
+  margin: 0 auto 12px;
+  flex-shrink: 0;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+.sheet-head h3 { font-size: 17.5px; font-weight: 900; color: var(--ink); }
+.sheet-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: #fef3c7;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.sheet-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1;
+  padding-bottom: 6px;
+}
+
+/* ================= iOS ALERT DIALOG ================= */
+.alert-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(69, 26, 3, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.ios-alert {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 330px;
+  overflow: hidden;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(69, 26, 3, 0.25);
+}
+.ios-alert-body { padding: 20px 18px 16px; }
+.ios-alert-body h3 { font-size: 17px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+.ios-alert-body p { font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+.ios-alert-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+}
+.ios-alert-actions button {
+  padding: 13px 10px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ios-alert-actions button:first-child {
+  border-right: 1px solid var(--line);
+  color: var(--muted);
+}
+.ios-alert-actions button:last-child { color: var(--pri2); }
+
+/* ================= TOAST ================= */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-top) + 12px);
+  left: 50%;
+  transform: translate(-50%, -24px);
+  z-index: 1100;
+  background: var(--ink);
+  color: #fff;
+  padding: 11px 16px;
+  border-radius: 99px;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 10px 25px rgba(69, 26, 3, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 90vw;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ================= LOGIN SCREEN (iOS FULLSCREEN) ================= */
+#loginScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--safe-top) + 20px) 22px calc(var(--safe-bottom) + 20px);
+  overflow-y: auto;
+}
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 24px;
+  padding: 28px 22px;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(245, 158, 11, 0.16);
+}
+.login-logo { width: 78px; height: 78px; margin: 0 auto 12px; }
+.login-card h2 { font-size: 23px; font-weight: 900; color: var(--pri2); margin-bottom: 4px; }
+.login-card .sub { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+.field-wrap { position: relative; margin-bottom: 12px; }
+.field-wrap .f-ico {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.field-wrap input { width: 100%; padding-left: 42px; }
+
+.form-lbl {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--muted);
+  margin: 10px 0 5px;
+}
+</style>
+</head>
+<body>
+
+<!-- MÀN HÌNH ĐĂNG NHẬP -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg viewBox="0 0 100 100" width="100%" height="100%">
+        <path d="M25 25 L35 90 Q35 95 50 95 Q65 95 65 90 L75 25 Z" fill="#fef3c7" stroke="#78350f" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M27.5 35 L36 88 Q36 92 50 92 Q64 92 64 88 L72.5 35 Z" fill="#f59e0b"/>
+        <path d="M27.5 35 L72.5 35" stroke="#ea580c" stroke-width="3"/>
+        <rect x="35" y="45" width="16" height="16" rx="3" fill="#fff" opacity="0.8" transform="rotate(15 35 45)"/>
+        <rect x="48" y="60" width="20" height="20" rx="3" fill="#fff" opacity="0.8" transform="rotate(-10 48 60)"/>
+        <rect x="30" y="70" width="14" height="14" rx="3" fill="#fff" opacity="0.8" transform="rotate(25 30 70)"/>
+        <rect x="60" y="5" width="10" height="50" fill="#ef4444" stroke="#78350f" stroke-width="4" transform="rotate(15 60 5)"/>
+        <path d="M15 20 L22 15 L25 22" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h2>NGONLU</h2>
+    <p class="sub">Đăng nhập tài khoản để ôn tập &amp; đồng bộ đám mây</p>
+    <div class="cloud-pill" id="authCloudStatus" style="margin-bottom:16px;">Đang kết nối đám mây...</div>
+
+    <div class="field-wrap">
+      <span class="f-ico" data-ico="user" data-size="18"></span>
+      <input type="text" id="loginUser" placeholder="Tên đăng nhập" autocomplete="username" autocapitalize="none">
+    </div>
+    <div class="field-wrap">
+      <span class="f-ico" data-ico="lock" data-size="18"></span>
+      <input type="password" id="loginPass" placeholder="Mật khẩu" autocomplete="current-password">
+    </div>
+    <button type="button" class="btn btn-pri btn-full" id="btnLoginSubmit" onclick="handleLogin()">Đăng nhập đám mây</button>
+    <p id="loginError" style="color:var(--bad); font-size:13px; font-weight:700; margin-top:12px; display:none;"></p>
+  </div>
+</div>
+
+<!-- GIAO DIỆN CHÍNH -->
+<div id="appShell">
+  <header class="top-nav">
+    <div class="top-nav-inner">
+      <button type="button" class="brand-deck-btn" onclick="openDeckPickerSheet()">
+        <div class="mini-logo">
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            <path d="M25 25 L35 90 Q35 95 50 95 Q65 95 65 90 L75 25 Z" fill="#fef3c7" stroke="#78350f" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M27.5 35 L36 88 Q36 92 50 92 Q64 92 64 88 L72.5 35 Z" fill="#f59e0b"/>
+            <rect x="60" y="5" width="10" height="50" fill="#ef4444" stroke="#78350f" stroke-width="4" transform="rotate(15 60 5)"/>
+          </svg>
+        </div>
+        <span class="deck-lbl" id="topDeckLabel">Chọn bộ đề</span>
+        <span data-ico="chevronDown" data-size="14"></span>
+      </button>
+
+      <div class="top-right">
+        <div class="cloud-pill" id="cloudSyncPill" onclick="switchTab('profile', 'account')">
+          <span data-ico="cloudCheck" data-size="14"></span>
+          <span id="cloudSyncText">Cloud</span>
+        </div>
+        <div class="top-avatar" id="topAvatar" onclick="switchTab('profile', 'account')">U</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-home"></section>
+    <section id="tab-practice" class="hidden"></section>
+    <section id="tab-exam" class="hidden"></section>
+    <section id="tab-library" class="hidden"></section>
+    <section id="tab-profile" class="hidden"></section>
+    <section id="tab-admin" class="hidden"></section>
+  </main>
+
+  <nav class="bottom-tab-bar">
+    <div class="bottom-tab-inner" id="bottomTabInner">
+      <button type="button" class="tab-btn active" data-tab="home" onclick="switchTab('home')">
+        <span data-ico="home" data-size="22"></span><span>Trang chủ</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="practice" onclick="switchTab('practice')">
+        <span data-ico="practice" data-size="22"></span><span>Ôn tập</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="exam" onclick="switchTab('exam')">
+        <span data-ico="exam" data-size="22"></span><span>Thi thử</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="library" onclick="switchTab('library')">
+        <span data-ico="books" data-size="22"></span><span>Thư viện</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="profile" onclick="switchTab('profile')">
+        <span data-ico="user" data-size="22"></span><span>Cá nhân</span>
+      </button>
+      <button type="button" class="tab-btn hidden" id="navAdminTabBtn" data-tab="admin" onclick="switchTab('admin')">
+        <span data-ico="shield" data-size="22"></span><span>Admin</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- iOS BOTTOM SHEET -->
+<div id="iosSheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet()">
+  <div class="sheet-container">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3 id="sheetTitle">Tiêu đề</h3>
+      <button type="button" class="sheet-close" onclick="closeSheet()" aria-label="Đóng">
+        <span data-ico="close" data-size="16"></span>
+      </button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<!-- iOS ALERT DIALOG -->
+<div id="iosAlert" class="alert-backdrop hidden">
+  <div class="ios-alert">
+    <div class="ios-alert-body">
+      <h3 id="alertTitle">Thông báo</h3>
+      <p id="alertMsg"></p>
+    </div>
+    <div class="ios-alert-actions">
+      <button type="button" id="alertCancel">Huỷ</button>
+      <button type="button" id="alertOk">Đồng ý</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* =========================================================
+   CẤU HÌNH FIREBASE CLOUD NGONLU & PHIÊN BẢN BẢN VÁ OTA
+   ========================================================= */
+const CUSTOM_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCSCTTd98OxGv9IfdYb-Jmk177Fg06e2uk",
+  authDomain: "ngonlu.firebaseapp.com",
+  projectId: "ngonlu",
+  storageBucket: "ngonlu.firebasestorage.app",
+  messagingSenderId: "858906877393",
+  appId: "1:858906877393:web:38376705c8b6501a9c14f0"
+};
+const appId = 'default-app-id';
+const LOCAL_SESSION_KEY = 'ngonlu_cloud_session_v1';
+const OFFLINE_CACHE_PREFIX = 'ngonlu_offline_cache_v1_';
+const OFFLINE_PENDING_PREFIX = 'ngonlu_offline_pending_v1_';
+const OTA_META_KEY = 'ngonlu_ota_meta_v1';
+const OTA_HTML_KEY = 'ngonlu_ota_html_v1';
+
+let fb = null;
+let fbApp = null;
+let swStatus = { ready: false, text: 'Đang kiểm tra...' };
+let REMOTE_PATCH_META = null;
+let unsubPatchWatch = null;
+
+function getCurrentAppVersion() {
+  return window.__NGONLU_ACTIVE_OTA__?.version || window.__NGONLU_BASE_VERSION__ || '1.2.0';
+}
+function getCurrentAppBuild() {
+  return Number(window.__NGONLU_ACTIVE_OTA__?.build || window.__NGONLU_BASE_BUILD__ || 2);
+}
+
+/* =========================================================
+   PWA SERVICE WORKER & BỘ NHỚ ĐỆM NGOẠI TUYẾN
+   ========================================================= */
+async function withTimeout(promise, ms = 6000) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Kết nối quá thời gian')), ms);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadFirebaseSdk() {
+  if (fb) return fb;
+  const [appMod, authMod, fsMod] = await withTimeout(Promise.all([
+    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+    import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+  ]), 6000);
+  fb = {
+    initializeApp: appMod.initializeApp,
+    getAuth: authMod.getAuth,
+    signInAnonymously: authMod.signInAnonymously,
+    getFirestore: fsMod.getFirestore,
+    doc: fsMod.doc,
+    getDoc: fsMod.getDoc,
+    getDocs: fsMod.getDocs,
+    setDoc: fsMod.setDoc,
+    deleteDoc: fsMod.deleteDoc,
+    onSnapshot: fsMod.onSnapshot,
+    collection: fsMod.collection,
+    query: fsMod.query,
+    where: fsMod.where
+  };
+  return fb;
+}
+
+async function registerServiceWorker() {
+  try {
+    const isCapacitor = location.protocol === 'capacitor:' || window.Capacitor !== undefined;
+    if (isCapacitor) {
+      swStatus = { ready: true, text: 'Đóng gói trực tiếp trong App iOS' };
+      return;
+    }
+    const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!('serviceWorker' in navigator)) {
+      swStatus = { ready: false, text: 'Trình duyệt không hỗ trợ ngoại tuyến' };
+      return;
+    }
+    if (!isSecure) {
+      swStatus = { ready: false, text: 'Cần mở qua HTTPS hoặc đóng gói App' };
+      return;
+    }
+    const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    const activeWorker = reg.active || reg.installing || reg.waiting;
+    if (activeWorker) {
+      swStatus = { ready: true, text: 'Đã kích hoạt (Sẵn sàng ngoại tuyến)' };
+    }
+  } catch (e) {
+    swStatus = { ready: false, text: 'Chưa nạp được sw.js' };
+  }
+}
+
+function saveOfflineSnapshot(uKey) {
+  if (!uKey || !currentUser) return;
+  try {
+    localStorage.setItem(OFFLINE_CACHE_PREFIX + uKey, JSON.stringify({
+      user: currentUser,
+      decks: DECKS,
+      state: USER_STATE,
+      savedAt: Date.now()
+    }));
+  } catch (e) {}
+}
+
+function loadOfflineSnapshot(uKey) {
+  if (!uKey) return null;
+  try {
+    const raw = localStorage.getItem(OFFLINE_CACHE_PREFIX + uKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function getPendingSync(uKey) {
+  if (!uKey) return { stateDirty: false, saveDeckIds: [], deleteDeckIds: [] };
+  try {
+    const raw = localStorage.getItem(OFFLINE_PENDING_PREFIX + uKey);
+    return raw ? JSON.parse(raw) : { stateDirty: false, saveDeckIds: [], deleteDeckIds: [] };
+  } catch (e) {
+    return { stateDirty: false, saveDeckIds: [], deleteDeckIds: [] };
+  }
+}
+
+function setPendingSync(uKey, obj) {
+  if (!uKey) return;
+  try { localStorage.setItem(OFFLINE_PENDING_PREFIX + uKey, JSON.stringify(obj)); } catch (e) {}
+}
+
+function markPendingSync(uKey, kind, deckId = null) {
+  const p = getPendingSync(uKey);
+  if (kind === 'state') p.stateDirty = true;
+  if (kind === 'saveDeck' && deckId) {
+    p.deleteDeckIds = p.deleteDeckIds.filter(id => id !== deckId);
+    if (!p.saveDeckIds.includes(deckId)) p.saveDeckIds.push(deckId);
+  }
+  if (kind === 'deleteDeck' && deckId) {
+    p.saveDeckIds = p.saveDeckIds.filter(id => id !== deckId);
+    if (!p.deleteDeckIds.includes(deckId)) p.deleteDeckIds.push(deckId);
+  }
+  setPendingSync(uKey, p);
+}
+
+async function flushPendingSync() {
+  if (!navigator.onLine || !cloudReady || !db || !fb || !currentUser) return;
+  const uKey = currentUser.usernameKey;
+  const p = getPendingSync(uKey);
+  if (!p.stateDirty && !p.saveDeckIds.length && !p.deleteDeckIds.length) return;
+
+  setCloudSyncUI('syncing', 'Đang đồng bộ...');
+  try {
+    for (const delId of [...p.deleteDeckIds]) {
+      await fb.deleteDoc(deckDocRef(delId));
+      p.deleteDeckIds = p.deleteDeckIds.filter(id => id !== delId);
+    }
+    for (const saveId of [...p.saveDeckIds]) {
+      const deckObj = DECKS.find(d => d.id === saveId);
+      if (deckObj) {
+        await fb.setDoc(deckDocRef(deckObj.id), {
+          id: deckObj.id,
+          name: deckObj.name,
+          owner: uKey,
+          questionsJson: JSON.stringify(deckObj.questions || []),
+          createdAt: deckObj.createdAt || Date.now(),
+          updatedAt: Date.now()
+        });
+      }
+      p.saveDeckIds = p.saveDeckIds.filter(id => id !== saveId);
+    }
+    if (p.stateDirty) {
+      await fb.setDoc(stateDocRef(uKey), {
+        answersJson: JSON.stringify(USER_STATE.answers || {}),
+        answerDetailsJson: JSON.stringify(USER_STATE.answerDetails || {}),
+        practicePosJson: JSON.stringify(USER_STATE.practicePos || {}),
+        examsJson: JSON.stringify(USER_STATE.exams || {}),
+        updatedAt: Date.now()
+      });
+      p.stateDirty = false;
+    }
+    setPendingSync(uKey, p);
+    setCloudSyncUI('ok', 'Cloud');
+    toast('Đã đồng bộ dữ liệu ngoại tuyến lên Cloud!', 'ok');
+  } catch (e) {
+    setPendingSync(uKey, p);
+    setCloudSyncUI('offline', 'Ngoại tuyến');
+  }
+}
+
+async function initFirebaseConnection() {
+  if (cloudReady && db && fbUser && fb) return true;
+  if (!navigator.onLine) { cloudReady = false; return false; }
+  try {
+    await loadFirebaseSdk();
+    if (!fbApp) fbApp = fb.initializeApp(CUSTOM_FIREBASE_CONFIG);
+    if (!auth) auth = fb.getAuth(fbApp);
+    if (!db) db = fb.getFirestore(fbApp);
+    if (!auth.currentUser) {
+      await withTimeout(fb.signInAnonymously(auth), 6000);
+    }
+    fbUser = auth.currentUser;
+    cloudReady = !!(db && fbUser && fb);
+    return cloudReady;
+  } catch (e) {
+    cloudReady = false;
+    return false;
+  }
+}
+
+async function handleNetworkChange() {
+  if (!navigator.onLine) {
+    setCloudSyncUI('offline', 'Ngoại tuyến');
+    toast('Mất kết nối mạng – Dùng dữ liệu trên máy', 'warn');
+    return;
+  }
+  setCloudSyncUI('syncing', 'Kết nối lại...');
+  const ok = await initFirebaseConnection();
+  if (ok) {
+    startPatchWatcher();
+    if (currentUser) {
+      await flushPendingSync();
+      startUserCloudSync();
+    }
+  }
+}
+
+/* =========================================================
+   HỆ THỐNG CẬP NHẬT BẢN VÁ OTA (TỪ FIREBASE CLOUD)
+   ========================================================= */
+function patchInfoDocRef() {
+  return fb.doc(db, 'artifacts', appId, 'public', 'data', 'ngonlu_system', 'patch_info');
+}
+function patchChunkDocRef(chunkId) {
+  return fb.doc(db, 'artifacts', appId, 'public', 'data', 'ngonlu_patch_chunks', chunkId);
+}
+
+function startPatchWatcher() {
+  if (!cloudReady || !db || !fb) return;
+  if (unsubPatchWatch) unsubPatchWatch();
+  unsubPatchWatch = fb.onSnapshot(patchInfoDocRef(), (snap) => {
+    if (!snap.exists()) {
+      REMOTE_PATCH_META = null;
+      if (CUR_TAB === 'admin' || CUR_TAB === 'profile') renderActiveTab();
+      return;
+    }
+    const data = snap.data();
+    REMOTE_PATCH_META = data;
+    const curBuild = getCurrentAppBuild();
+    if (Number(data.build) > curBuild) {
+      promptOtaUpdateSheet(data);
+    }
+    if (CUR_TAB === 'admin' || CUR_TAB === 'profile') renderActiveTab();
+  }, () => {});
+}
+
+async function checkPatchManual() {
+  if (!navigator.onLine || !cloudReady || !db || !fb) {
+    toast('Cần kết nối mạng để kiểm tra bản vá', 'warn');
+    return;
+  }
+  toast('Đang kiểm tra bản vá...', 'info');
+  try {
+    const snap = await withTimeout(fb.getDoc(patchInfoDocRef()), 6000);
+    if (!snap.exists()) {
+      toast(`Bạn đang dùng bản mới nhất v${getCurrentAppVersion()}`, 'ok');
+      return;
+    }
+    const data = snap.data();
+    REMOTE_PATCH_META = data;
+    if (Number(data.build) > getCurrentAppBuild()) {
+      promptOtaUpdateSheet(data);
+    } else {
+      toast(`Đã cập nhật bản mới nhất v${getCurrentAppVersion()} (Build ${getCurrentAppBuild()})`, 'ok');
+    }
+  } catch (e) {
+    toast('Không thể kiểm tra bản vá lúc này', 'bad');
+  }
+}
+
+function promptOtaUpdateSheet(meta) {
+  const html = `
+    <div class="ios-card" style="background:#fffbeb; margin-bottom:14px;">
+      <div class="row-between" style="margin-bottom:8px;">
+        <span class="chip chip-ok">Phiên bản mới v${esc(meta.version || '')}</span>
+        <span class="chip">Build #${Number(meta.build || 0)}</span>
+      </div>
+      <div style="font-weight:900; font-size:16px; margin-bottom:6px;">${esc(meta.title || 'Bản vá cập nhật hệ thống')}</div>
+      <div style="font-size:13.5px; color:var(--ink); white-space:pre-wrap; line-height:1.5;">${esc(meta.changelog || 'Cải thiện hiệu năng và sửa lỗi ứng dụng.')}</div>
+    </div>
+    <button type="button" class="btn btn-pri btn-full" id="btnApplyOtaNow" onclick="applyOtaPatchNow()">
+      ${ico('download', 17)} Tải &amp; Cài đặt bản vá ngay
+    </button>
+    ${!meta.mandatory ? `<button type="button" class="btn btn-ghost btn-full btn-sm" style="margin-top:8px;" onclick="closeSheet()">Để sau</button>` : ''}
+  `;
+  openSheet('Cập nhật bản vá mới', html);
+}
+
+async function applyOtaPatchNow() {
+  if (!REMOTE_PATCH_META || !db || !fb) return;
+  const btn = document.getElementById('btnApplyOtaNow');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang tải gói bản vá...'; }
+
+  try {
+    const meta = REMOTE_PATCH_META;
+    let fullHtml = meta.patchHtml || '';
+    const chunkCount = Number(meta.chunkCount || 0);
+    if (!fullHtml && chunkCount > 0 && meta.patchId) {
+      const parts = [];
+      for (let i = 0; i < chunkCount; i++) {
+        if (btn) btn.textContent = `Đang tải gói bản vá (${i + 1}/${chunkCount})...`;
+        const cSnap = await fb.getDoc(patchChunkDocRef(`${meta.patchId}_${i}`));
+        if (!cSnap.exists()) throw new Error(`Thiếu gói dữ liệu #${i + 1}`);
+        parts.push(cSnap.data().data || '');
+      }
+      fullHtml = parts.join('');
+    }
+
+    if (fullHtml && fullHtml.includes('</html>')) {
+      const saveMeta = {
+        version: meta.version || '1.2.1',
+        build: Number(meta.build),
+        title: meta.title || '',
+        changelog: meta.changelog || '',
+        installedAt: Date.now()
+      };
+      localStorage.setItem(OTA_META_KEY, JSON.stringify(saveMeta));
+      localStorage.setItem(OTA_HTML_KEY, fullHtml);
+      toast('Đã cài đặt bản vá! Đang khởi động lại...', 'ok');
+      setTimeout(() => location.reload(), 650);
+      return;
+    }
+
+    // Nếu admin chỉ phát hành Hotfix JS/CSS nhẹ
+    if (meta.hotfixCss || meta.hotfixJs) {
+      if (meta.hotfixCss) {
+        const st = document.createElement('style');
+        st.textContent = meta.hotfixCss;
+        document.head.appendChild(st);
+      }
+      if (meta.hotfixJs) {
+        (new Function(meta.hotfixJs))();
+      }
+      window.__NGONLU_ACTIVE_OTA__ = { version: meta.version, build: Number(meta.build) };
+      localStorage.setItem(OTA_META_KEY, JSON.stringify(window.__NGONLU_ACTIVE_OTA__));
+      closeSheet();
+      renderActiveTab();
+      toast(`Đã áp dụng bản vá nóng v${meta.version}!`, 'ok');
+      return;
+    }
+
+    throw new Error('Gói bản vá không có nội dung hợp lệ');
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Thử lại'; }
+    toast('Lỗi cập nhật bản vá: ' + e.message, 'bad');
+  }
+}
+
+async function revertOtaToBase() {
+  const ok = await iosConfirm('Gỡ bản vá OTA', 'Quay về phiên bản gốc được đóng gói sẵn trong ứng dụng?', 'Khôi phục');
+  if (!ok) return;
+  localStorage.removeItem(OTA_META_KEY);
+  localStorage.removeItem(OTA_HTML_KEY);
+  toast('Đang khôi phục bản gốc...', 'info');
+  setTimeout(() => location.reload(), 500);
+}
+
+/* =========================================================
+   BỘ ICON SVG NGONLU
+   ========================================================= */
+const ICONS = {
+  home: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 11.5L12 4.5L20 11.5V19.5C20 20.3 19.3 21 18.5 21H5.5C4.7 21 4 20.3 4 19.5V11.5Z" fill="#fef3c7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 21V14.5C9.5 13.7 10.2 13 11 13H13C13.8 13 14.5 13.7 14.5 14.5V21" fill="#f59e0b" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M2.5 12L12 3.5L21.5 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  practice: `<svg viewBox="0 0 24 24" fill="none"><path d="M3 6.5C3 5.4 3.9 4.5 5 4.5H9.5C10.9 4.5 12 5.6 12 7V19.5C12 18.4 11.1 17.5 10 17.5H5C3.9 17.5 3 16.6 3 15.5V6.5Z" fill="#fef3c7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M21 6.5C21 5.4 20.1 4.5 19 4.5H14.5C13.1 4.5 12 5.6 12 7V19.5C12 18.4 12.9 17.5 14 17.5H19C20.1 17.5 21 16.6 21 15.5V6.5Z" fill="#fde68a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  exam: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13.5" r="7.5" fill="#fef3c7" stroke="currentColor" stroke-width="2"/><path d="M9.5 3H14.5M12 3V6M18 7L19.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 13.5V9.5M12 13.5L15 15" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  list: `<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="16" height="17" rx="3" fill="#fef3c7" stroke="currentColor" stroke-width="2"/><path d="M8 8.5H16M8 12.5H16M8 16.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  history: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 12A7.5 7.5 0 1 0 6.8 6.6L4 8.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 4.5V8.8H8.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8.8V12.2L14.5 13.8" stroke="#ea580c" stroke-width="2" stroke-linecap="round"/></svg>`,
+  upload: `<svg viewBox="0 0 24 24" fill="none"><path d="M6.8 18.5H17.5C19.7 18.5 21.5 16.8 21.5 14.7C21.5 12.8 20.1 11.2 18.2 10.9C17.8 7.5 14.9 5 11.4 5C7.9 5 5.1 7.6 4.7 11C3.2 11.5 2.2 12.9 2.2 14.6C2.2 16.8 4.2 18.5 6.8 18.5Z" fill="#fef3c7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 16V10M12 10L9.2 12.8M12 10L14.8 12.8" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  clock: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" fill="#fef3c7" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12L15.2 13.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  edit: `<svg viewBox="0 0 24 24" fill="none"><path d="M15.8 4.8L19.2 8.2L8.6 18.8L4.5 19.5L5.2 15.4L15.8 4.8Z" fill="#fef3c7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  trash: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 7H19.5M9.5 7V5C9.5 4.4 10 4 10.5 4H13.5C14 4 14.5 4.4 14.5 5V7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6.5 7L7.5 19C7.6 19.8 8.2 20.5 9 20.5H15C15.8 20.5 16.4 19.8 16.5 19L17.5 7" fill="#fee2e2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  refresh: `<svg viewBox="0 0 24 24" fill="none"><path d="M19.5 12A7.5 7.5 0 1 1 17.3 6.7L20 9.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 4.5V9.2H15.3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.5" fill="#fef3c7" stroke="currentColor" stroke-width="2"/><path d="M15.8 15.8L20 20" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" fill="none"><path d="M7.5 5.5L18.5 12L7.5 18.5V5.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+  rocket: `<svg viewBox="0 0 24 24" fill="none"><path d="M14.5 9.5L9.5 14.5M19.8 4.2C16.2 4.3 12.6 5.9 10 8.5L7.5 11L4.5 12L6.5 14L10 17.5L12 19.5L13 16.5L15.5 14C18.1 11.4 19.7 7.8 19.8 4.2Z" fill="#fef3c7" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#d1fae5" stroke="currentColor" stroke-width="2"/><path d="M8.2 12.2L10.8 14.8L16 9.4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  cross: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#fee2e2" stroke="currentColor" stroke-width="2"/><path d="M9 9L15 15M15 9L9 15" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  warn: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5L21 19.5H3L12 3.5Z" fill="#fef3c7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5V14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/></svg>`,
+  bolt: `<svg viewBox="0 0 24 24" fill="none"><path d="M13.2 3L5.5 13.2H11.5L10.5 21L18.5 10.8H12.5L13.2 3Z" fill="#fde68a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  user: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.8" fill="#fef3c7" stroke="currentColor" stroke-width="2"/><path d="M5 19.5C5.6 16.2 8.4 14 12 14C15.6 14 18.4 16.2 19 19.5" fill="#fde68a" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  users: `<svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8.5" r="3.3" fill="#fef3c7" stroke="currentColor" stroke-width="1.9"/><path d="M3.5 19C4 16.2 6.2 14.3 9 14.3C11.8 14.3 14 16.2 14.5 19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="16.5" cy="9.5" r="2.6" stroke="currentColor" stroke-width="1.8"/><path d="M16.5 14.5C18.6 14.7 20.2 16.2 20.6 18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2L19.5 6.4V11.8C19.5 16.4 16.3 20.2 12 21.3C7.7 20.2 4.5 16.4 4.5 11.8V6.4L12 3.2Z" fill="#fde68a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.2 12.2L11.2 14.2L15.2 10" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  lock: `<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="#fef3c7" stroke="currentColor" stroke-width="2"/><path d="M8.5 10.5V7.8C8.5 5.8 10.1 4.2 12 4.2C13.9 4.2 15.5 5.8 15.5 7.8V10.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  key: `<svg viewBox="0 0 24 24" fill="none"><circle cx="8.5" cy="12" r="4" fill="#fef3c7" stroke="currentColor" stroke-width="2"/><path d="M12.5 12H20.5M17.5 12V15M20 12V14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+  logout: `<svg viewBox="0 0 24 24" fill="none"><path d="M10 4.5H6C5.2 4.5 4.5 5.2 4.5 6V18C4.5 18.8 5.2 19.5 6 19.5H10" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M15.5 8.5L19.5 12L15.5 15.5M19 12H9.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  cloud: `<svg viewBox="0 0 24 24" fill="none"><path d="M6.8 18.5H17.5C19.7 18.5 21.5 16.8 21.5 14.7C21.5 12.8 20.1 11.2 18.2 10.9C17.8 7.5 14.9 5 11.4 5C7.9 5 5.1 7.6 4.7 11C3.2 11.5 2.2 12.9 2.2 14.6C2.2 16.8 4.2 18.5 6.8 18.5Z" fill="#fef3c7" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  cloudCheck: `<svg viewBox="0 0 24 24" fill="none"><path d="M6.8 18.5H17.5C19.7 18.5 21.5 16.8 21.5 14.7C21.5 12.8 20.1 11.2 18.2 10.9C17.8 7.5 14.9 5 11.4 5C7.9 5 5.1 7.6 4.7 11C3.2 11.5 2.2 12.9 2.2 14.6C2.2 16.8 4.2 18.5 6.8 18.5Z" fill="#d1fae5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.2 13.5L11.2 15.5L15.2 11.3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  cloudSync: `<svg viewBox="0 0 24 24" fill="none"><path d="M19.5 12A7.5 7.5 0 1 1 17 6.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17 3.5V7H13.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  chevronDown: `<svg viewBox="0 0 24 24" fill="none"><path d="M6 9.5L12 15.5L18 9.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 4.5V15M12 15L8 11M12 15L16 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 18.5H19.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  books: `<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4.5" width="4.5" height="15" rx="1.2" fill="#fef3c7" stroke="currentColor" stroke-width="1.9"/><rect x="9.8" y="6" width="4.5" height="13.5" rx="1.2" fill="#fde68a" stroke="currentColor" stroke-width="1.9"/><path d="M15.6 6.2L19.8 5.2L21.5 18.8L17.3 19.8L15.6 6.2Z" fill="#fbbf24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`,
+  trophy: `<svg viewBox="0 0 24 24" fill="none"><path d="M7 4.5H17V10.5C17 13.3 14.8 15.5 12 15.5C9.2 15.5 7 13.3 7 10.5V4.5Z" fill="#fde68a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 15.5V19.5M8.5 19.5H15.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+  dots: `<svg viewBox="0 0 24 24" fill="none"><circle cx="6" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18" cy="12" r="1.8" fill="currentColor"/></svg>`,
+  grid: `<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8" fill="#fef3c7" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" fill="#fef3c7" stroke="currentColor" stroke-width="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" fill="#fef3c7" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" fill="#fde68a" stroke="currentColor" stroke-width="2"/></svg>`,
+  send: `<svg viewBox="0 0 24 24" fill="none"><path d="M20 4L11 13M20 4L14 20L11 13M20 4L4 10L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  spark: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14 9L20 11L14 13L12 19L10 13L4 11L10 9L12 3Z" fill="#fde68a" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`
+};
+
+function ico(name, size = 18, cls = '') {
+  return `<span class="ico ${cls}" style="width:${size}px;height:${size}px;">${ICONS[name] || ICONS.spark}</span>`;
+}
+function hydrateIcons() {
+  document.querySelectorAll('[data-ico]').forEach(el => {
+    el.innerHTML = ico(el.dataset.ico, parseInt(el.dataset.size || '18', 10));
+  });
+}
+
+/* =========================================================
+   STATE & UTILITIES
+   ========================================================= */
+let db = null;
+let auth = null;
+let fbUser = null;
+let cloudReady = false;
+let currentUser = null;
+let unsubUserAccount = null;
+let unsubUserDecks = null;
+let unsubUserState = null;
+
+// Dữ liệu quản trị Admin
+let ADMIN_ACCOUNTS = [];
+let ADMIN_ALL_DECKS = [];
+let ADMIN_STATES_MAP = {};
+let unsubAdminAccounts = null;
+let unsubAdminDecks = null;
+let ADMIN_SUBTAB = 'accounts'; // 'accounts' | 'decks' | 'progress' | 'patch'
+let ADMIN_SEARCH = '';
+let ADMIN_ROLE_FILTER = 'all';
+let PATCH_UPLOADED_HTML = '';
+let PATCH_UPLOADED_FILENAME = '';
+
+let DECKS = [];
+let CUR_DECK_ID = null;
+let USER_STATE = { answers: {}, answerDetails: {}, practicePos: {}, exams: {} };
+
+let CUR_TAB = 'home';
+let LIB_SUBTAB = 'list';      // 'list' | 'wrong' | 'upload'
+let PROF_SUBTAB = 'progress'; // 'progress' | 'history' | 'account'
+
+let P_FILTER = 'all';
+let P_SHUFFLE = false;
+let PRACTICE = { deckId: null, order: [], idx: 0 };
+
+let EXAM = null;
+let EXAM_TIMER = null;
+let LIST_SEARCH = '';
+
+let CV_PREVIEW = [];
+let SHOW_PASTE_BOX = false;
+let UPLOADED_FILE_NAME = '';
+let UPLOAD_STATUS_MSG = '';
+let LAST_EXTRACTED_RAW_TEXT = '';
+let HISTORY_CACHE = [];
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function normalizeUsername(u) {
+  return String(u || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
+}
+function uid(prefix = 'id') {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+function formatDuration(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+function isAdminUser() {
+  return !!(currentUser && (currentUser.role === 'admin' || currentUser.usernameKey === 'admin'));
+}
+
+async function hashPassword(usernameKey, password) {
+  const raw = `ngonlu_cloud_v1:${usernameKey}:${password}`;
+  try {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (e) {}
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i++) {
+    h ^= raw.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return 'fnv_' + (h >>> 0).toString(16);
+}
+
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  const ic = type === 'ok' ? 'check' : type === 'bad' ? 'cross' : type === 'warn' ? 'warn' : 'spark';
+  el.innerHTML = `${ico(ic, 16)}<span>${esc(msg)}</span>`;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function setCloudSyncUI(mode, text) {
+  const pill = document.getElementById('cloudSyncPill');
+  if (!pill) return;
+  pill.className = 'cloud-pill' + (mode === 'syncing' ? ' syncing' : mode === 'offline' ? ' offline' : '');
+  const ic = mode === 'syncing' ? ico('cloudSync', 14, 'ico-spin') : mode === 'ok' ? ico('cloudCheck', 14) : ico('cloud', 14);
+  pill.innerHTML = `${ic}<span id="cloudSyncText">${esc(text)}</span>`;
+}
+
+function openSheet(title, html) {
+  document.getElementById('sheetTitle').textContent = title;
+  document.getElementById('sheetBody').innerHTML = html;
+  document.getElementById('iosSheet').classList.add('show');
+  hydrateIcons();
+}
+function closeSheet() {
+  document.getElementById('iosSheet').classList.remove('show');
+}
+
+function iosConfirm(title, msg, okLabel = 'Đồng ý') {
+  return new Promise(resolve => {
+    document.getElementById('alertTitle').textContent = title;
+    document.getElementById('alertMsg').textContent = msg;
+    document.getElementById('alertOk').textContent = okLabel;
+    document.getElementById('iosAlert').classList.remove('hidden');
+    document.getElementById('alertOk').onclick = () => {
+      document.getElementById('iosAlert').classList.add('hidden');
+      resolve(true);
+    };
+    document.getElementById('alertCancel').onclick = () => {
+      document.getElementById('iosAlert').classList.add('hidden');
+      resolve(false);
+    };
+  });
+}
+
+/* =========================================================
+   FIRESTORE REFERENCES
+   ========================================================= */
+function accountsColRef() {
+  return fb.collection(db, 'artifacts', appId, 'public', 'data', 'ngonlu_accounts');
+}
+function accountDocRef(usernameKey) {
+  return fb.doc(db, 'artifacts', appId, 'public', 'data', 'ngonlu_accounts', usernameKey);
+}
+function decksColRef() {
+  return fb.collection(db, 'artifacts', appId, 'public', 'data', 'ngonlu_decks');
+}
+function deckDocRef(deckId) {
+  return fb.doc(db, 'artifacts', appId, 'public', 'data', 'ngonlu_decks', deckId);
+}
+function statesColRef() {
+  return fb.collection(db, 'artifacts', appId, 'public', 'data', 'ngonlu_states');
+}
+function stateDocRef(usernameKey) {
+  return fb.doc(db, 'artifacts', appId, 'public', 'data', 'ngonlu_states', usernameKey);
+}
+function userSessionRef() {
+  return fb.doc(db, 'artifacts', appId, 'users', fbUser.uid, 'session', 'active');
+}
+
+/* =========================================================
+   KHỞI ĐỘNG & ĐĂNG NHẬP ĐÁM MÂY
+   ========================================================= */
+async function bootApp() {
+  hydrateIcons();
+  registerServiceWorker();
+  window.addEventListener('online', handleNetworkChange);
+  window.addEventListener('offline', handleNetworkChange);
+
+  let localSavedKey = null;
+  try { localSavedKey = localStorage.getItem(LOCAL_SESSION_KEY); } catch (e) {}
+  if (localSavedKey) {
+    const cached = loadOfflineSnapshot(localSavedKey);
+    if (cached && cached.user && !(cached.user.expiresAt && Date.now() > Number(cached.user.expiresAt))) {
+      await completeLogin(cached.user, false, true);
+    }
+  }
+
+  const connected = await initFirebaseConnection();
+  const stEl = document.getElementById('authCloudStatus');
+  if (stEl) {
+    if (connected) {
+      stEl.className = 'cloud-pill';
+      stEl.innerHTML = `${ico('cloudCheck', 14)}<span>Đã kết nối đám mây NGONLU</span>`;
+    } else {
+      stEl.className = 'cloud-pill offline';
+      stEl.innerHTML = `${ico('cloud', 14)}<span>Ngoại tuyến · Dùng dữ liệu trên máy</span>`;
+    }
+  }
+
+  if (connected) startPatchWatcher();
+
+  if (currentUser && connected) {
+    await flushPendingSync();
+    startUserCloudSync();
+    if (isAdminUser()) startAdminCloudSync();
+  } else if (!currentUser) {
+    await tryAutoLogin();
+  }
+}
+
+async function tryAutoLogin() {
+  let savedKey = null;
+  try {
+    if (cloudReady && db && fb && fbUser) {
+      const sSnap = await withTimeout(fb.getDoc(userSessionRef()), 5000);
+      if (sSnap.exists() && sSnap.data().usernameKey) savedKey = sSnap.data().usernameKey;
+    }
+  } catch (e) {}
+  if (!savedKey) {
+    try { savedKey = localStorage.getItem(LOCAL_SESSION_KEY); } catch (e) {}
+  }
+  if (!savedKey) return;
+
+  if (cloudReady && db && fb && navigator.onLine) {
+    try {
+      const accSnap = await withTimeout(fb.getDoc(accountDocRef(savedKey)), 5000);
+      if (accSnap.exists()) {
+        const acc = accSnap.data();
+        if (acc.status === 'locked') return;
+        if (acc.expiresAt && Date.now() > Number(acc.expiresAt)) return;
+        await completeLogin(acc, false, false);
+        return;
+      }
+    } catch (e) {}
+  }
+
+  const cached = loadOfflineSnapshot(savedKey);
+  if (cached && cached.user) {
+    if (cached.user.expiresAt && Date.now() > Number(cached.user.expiresAt)) return;
+    await completeLogin(cached.user, false, true);
+  }
+}
+
+function showLoginErr(msg) {
+  const el = document.getElementById('loginError');
+  if (!msg) { el.style.display = 'none'; el.textContent = ''; return; }
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function handleLogin() {
+  const u = normalizeUsername(document.getElementById('loginUser').value);
+  const p = document.getElementById('loginPass').value.trim();
+  if (!u || !p) { showLoginErr('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.'); return; }
+
+  const btn = document.getElementById('btnLoginSubmit');
+  btn.disabled = true;
+  showLoginErr('');
+
+  try {
+    if (!navigator.onLine || !cloudReady || !db || !fb) {
+      const okConn = await initFirebaseConnection();
+      if (!okConn) {
+        const cached = loadOfflineSnapshot(u);
+        if (cached && cached.user) {
+          const h = await hashPassword(u, p);
+          if (cached.user.passHash && h === cached.user.passHash) {
+            if (cached.user.expiresAt && Date.now() > Number(cached.user.expiresAt)) {
+              showLoginErr('Tài khoản của bạn đã hết hạn sử dụng.');
+              return;
+            }
+            await completeLogin(cached.user, true, true);
+            toast('Đăng nhập ngoại tuyến bằng dữ liệu trên máy', 'info');
+            return;
+          }
+        }
+        showLoginErr('Chưa kết nối được máy chủ đám mây. Hãy kiểm tra mạng.');
+        return;
+      }
+    }
+
+    const snap = await withTimeout(fb.getDoc(accountDocRef(u)), 6000);
+    if (!snap.exists()) {
+      // Nếu chưa có tài khoản admin nào trên cloud và người dùng đăng nhập admin/admin123 lần đầu -> tự khởi tạo Admin
+      if (u === 'admin' && p === 'admin123') {
+        const adminHash = await hashPassword('admin', 'admin123');
+        const newAdmin = {
+          username: 'admin',
+          usernameKey: 'admin',
+          displayName: 'Quản trị viên',
+          role: 'admin',
+          status: 'active',
+          passHash: adminHash,
+          expiresAt: null,
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+        await fb.setDoc(accountDocRef('admin'), newAdmin);
+        await completeLogin(newAdmin, true, false);
+        toast('Đã khởi tạo & đăng nhập tài khoản Admin!', 'ok');
+        return;
+      }
+      showLoginErr('Tên đăng nhập không tồn tại trên hệ thống.');
+      return;
+    }
+
+    const acc = snap.data();
+    if (acc.status === 'locked') {
+      showLoginErr('Tài khoản của bạn đang bị tạm khoá.');
+      return;
+    }
+    if (acc.expiresAt && Date.now() > Number(acc.expiresAt)) {
+      showLoginErr('Tài khoản của bạn đã hết hạn sử dụng.');
+      return;
+    }
+    const h = await hashPassword(u, p);
+    if (acc.passHash && h !== acc.passHash) {
+      showLoginErr('Mật khẩu không chính xác.');
+      return;
+    }
+
+    await completeLogin(acc, true, false);
+    toast(acc.role === 'admin' || u === 'admin' ? 'Đăng nhập Quản trị Admin thành công!' : 'Đăng nhập đám mây thành công!', 'ok');
+  } catch (err) {
+    showLoginErr('Lỗi đăng nhập: ' + (err?.message || 'Không thể kết nối máy chủ.'));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function completeLogin(acc, persistSession, isOfflineMode = false) {
+  currentUser = {
+    ...acc,
+    usernameKey: acc.usernameKey || normalizeUsername(acc.username),
+    role: (acc.usernameKey === 'admin' || normalizeUsername(acc.username) === 'admin') ? 'admin' : (acc.role || 'student')
+  };
+  if (persistSession) {
+    try { localStorage.setItem(LOCAL_SESSION_KEY, currentUser.usernameKey); } catch (e) {}
+    if (cloudReady && db && fb && fbUser) {
+      try { await fb.setDoc(userSessionRef(), { usernameKey: currentUser.usernameKey, at: Date.now() }); } catch (e) {}
+    }
+  }
+  document.getElementById('loginScreen').classList.add('hidden');
+  updateTopUserUI();
+  updateNavForRole();
+
+  const cached = loadOfflineSnapshot(currentUser.usernameKey);
+  if (cached) {
+    if (Array.isArray(cached.decks)) DECKS = cached.decks;
+    if (cached.state) USER_STATE = cached.state;
+    if (!CUR_DECK_ID || !DECKS.some(d => d.id === CUR_DECK_ID)) {
+      CUR_DECK_ID = DECKS.length ? DECKS[0].id : null;
+    }
+    updateTopDeckLabel();
+    renderActiveTab();
+  }
+
+  if (isOfflineMode || !cloudReady || !navigator.onLine) {
+    setCloudSyncUI('offline', 'Ngoại tuyến');
+    return;
+  }
+
+  await flushPendingSync();
+  startUserCloudSync();
+  if (isAdminUser()) startAdminCloudSync();
+}
+
+function updateNavForRole() {
+  const adminBtn = document.getElementById('navAdminTabBtn');
+  const inner = document.getElementById('bottomTabInner');
+  if (isAdminUser()) {
+    adminBtn?.classList.remove('hidden');
+    inner?.classList.add('has-admin');
+  } else {
+    adminBtn?.classList.add('hidden');
+    inner?.classList.remove('has-admin');
+    if (CUR_TAB === 'admin') switchTab('home');
+  }
+}
+
+function updateTopUserUI() {
+  if (!currentUser) return;
+  const name = currentUser.displayName || currentUser.usernameKey;
+  document.getElementById('topAvatar').textContent = name.trim().slice(0, 1).toUpperCase();
+}
+
+async function handleLogout(forcedReason = '') {
+  if (!forcedReason) {
+    const ok = await iosConfirm('Đăng xuất', 'Bạn có chắc muốn đăng xuất khỏi tài khoản NGONLU?', 'Đăng xuất');
+    if (!ok) return;
+  }
+  if (unsubUserAccount) { unsubUserAccount(); unsubUserAccount = null; }
+  if (unsubUserDecks) { unsubUserDecks(); unsubUserDecks = null; }
+  if (unsubUserState) { unsubUserState(); unsubUserState = null; }
+  if (unsubAdminAccounts) { unsubAdminAccounts(); unsubAdminAccounts = null; }
+  if (unsubAdminDecks) { unsubAdminDecks(); unsubAdminDecks = null; }
+  if (EXAM_TIMER) { clearInterval(EXAM_TIMER); EXAM_TIMER = null; }
+
+  try { localStorage.removeItem(LOCAL_SESSION_KEY); } catch (e) {}
+  if (cloudReady && db && fb && fbUser) {
+    try { await fb.deleteDoc(userSessionRef()); } catch (e) {}
+  }
+
+  currentUser = null;
+  DECKS = [];
+  ADMIN_ACCOUNTS = [];
+  ADMIN_ALL_DECKS = [];
+  CUR_DECK_ID = null;
+  USER_STATE = { answers: {}, answerDetails: {}, practicePos: {}, exams: {} };
+  EXAM = null;
+  closeSheet();
+
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginScreen').classList.remove('hidden');
+  if (forcedReason) showLoginErr(forcedReason);
+  else { showLoginErr(''); toast('Đã đăng xuất', 'info'); }
+}
+
+/* =========================================================
+   ĐỒNG BỘ REALTIME FIRESTORE (NGƯỜI DÙNG & ADMIN)
+   ========================================================= */
+function startUserCloudSync() {
+  if (!cloudReady || !db || !fb || !currentUser) return;
+  const uKey = currentUser.usernameKey;
+  setCloudSyncUI('syncing', 'Đồng bộ...');
+
+  if (unsubUserAccount) unsubUserAccount();
+  unsubUserAccount = fb.onSnapshot(accountDocRef(uKey), (snap) => {
+    if (!currentUser) return;
+    if (!snap.exists()) { handleLogout('Tài khoản của bạn đã bị xoá khỏi hệ thống.'); return; }
+    const fresh = snap.data();
+    if (fresh.status === 'locked') { handleLogout('Tài khoản của bạn vừa bị tạm khoá.'); return; }
+    if (fresh.expiresAt && Date.now() > Number(fresh.expiresAt)) { handleLogout('Tài khoản của bạn đã hết hạn sử dụng.'); return; }
+    const prevAdmin = isAdminUser();
+    currentUser = {
+      ...fresh,
+      usernameKey: uKey,
+      role: uKey === 'admin' ? 'admin' : (fresh.role || 'student')
+    };
+    saveOfflineSnapshot(uKey);
+    updateTopUserUI();
+    updateNavForRole();
+    if (!prevAdmin && isAdminUser()) startAdminCloudSync();
+  });
+
+  let initialChecked = false;
+  if (unsubUserDecks) unsubUserDecks();
+  const qDecks = fb.query(decksColRef(), fb.where('owner', '==', uKey));
+  unsubUserDecks = fb.onSnapshot(qDecks, async (snap) => {
+    const list = [];
+    snap.forEach(d => {
+      const data = d.data();
+      let questions = [];
+      try { questions = data.questionsJson ? JSON.parse(data.questionsJson) : (data.questions || []); } catch (e) {}
+      list.push({
+        id: data.id || d.id,
+        name: data.name || 'Bộ đề không tên',
+        owner: data.owner || uKey,
+        questions: Array.isArray(questions) ? questions : [],
+        createdAt: data.createdAt || 0,
+        updatedAt: data.updatedAt || 0
+      });
+    });
+    list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    if (!initialChecked && list.length === 0) {
+      initialChecked = true;
+      await seedSampleDeckForUser(uKey);
+      return;
+    }
+    initialChecked = true;
+    DECKS = list;
+    if (!CUR_DECK_ID || !DECKS.some(d => d.id === CUR_DECK_ID)) {
+      CUR_DECK_ID = DECKS.length ? DECKS[0].id : null;
+    }
+    saveOfflineSnapshot(uKey);
+    updateTopDeckLabel();
+    renderActiveTab();
+    setCloudSyncUI('ok', 'Cloud');
+  }, () => setCloudSyncUI('offline', 'Ngoại tuyến'));
+
+  if (unsubUserState) unsubUserState();
+  unsubUserState = fb.onSnapshot(stateDocRef(uKey), (snap) => {
+    if (snap.exists()) {
+      const data = snap.data();
+      try { USER_STATE.answers = data.answersJson ? JSON.parse(data.answersJson) : {}; } catch (e) { USER_STATE.answers = {}; }
+      try { USER_STATE.answerDetails = data.answerDetailsJson ? JSON.parse(data.answerDetailsJson) : {}; } catch (e) { USER_STATE.answerDetails = {}; }
+      try { USER_STATE.practicePos = data.practicePosJson ? JSON.parse(data.practicePosJson) : {}; } catch (e) { USER_STATE.practicePos = {}; }
+      try { USER_STATE.exams = data.examsJson ? JSON.parse(data.examsJson) : {}; } catch (e) { USER_STATE.exams = {}; }
+    } else {
+      USER_STATE = { answers: {}, answerDetails: {}, practicePos: {}, exams: {} };
+    }
+    saveOfflineSnapshot(uKey);
+    renderActiveTab();
+    setCloudSyncUI('ok', 'Cloud');
+  });
+}
+
+function startAdminCloudSync() {
+  if (!cloudReady || !db || !fb || !isAdminUser()) return;
+  if (unsubAdminAccounts) unsubAdminAccounts();
+  unsubAdminAccounts = fb.onSnapshot(accountsColRef(), (snap) => {
+    const arr = [];
+    snap.forEach(d => {
+      const data = d.data();
+      arr.push({
+        ...data,
+        usernameKey: data.usernameKey || normalizeUsername(data.username) || d.id
+      });
+    });
+    arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    ADMIN_ACCOUNTS = arr;
+    if (CUR_TAB === 'admin') renderAdmin();
+  });
+
+  if (unsubAdminDecks) unsubAdminDecks();
+  unsubAdminDecks = fb.onSnapshot(decksColRef(), (snap) => {
+    const arr = [];
+    snap.forEach(d => {
+      const data = d.data();
+      let questions = [];
+      try { questions = data.questionsJson ? JSON.parse(data.questionsJson) : (data.questions || []); } catch (e) {}
+      arr.push({
+        id: data.id || d.id,
+        name: data.name || 'Bộ đề không tên',
+        owner: data.owner || '',
+        questions: Array.isArray(questions) ? questions : [],
+        createdAt: data.createdAt || 0
+      });
+    });
+    arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    ADMIN_ALL_DECKS = arr;
+    if (CUR_TAB === 'admin') renderAdmin();
+  });
+}
+
+async function seedSampleDeckForUser(uKey) {
+  const sampleId = uid('deck');
+  const sampleQuestions = [
+    { id: uid('q'), q: 'Lạm phát là hiện tượng gì trong nền kinh tế?', opts: ['Mức giá chung của hàng hoá và dịch vụ tăng lên liên tục theo thời gian', 'Đồng nội tệ tăng giá mạnh so với ngoại tệ', 'Tỷ lệ thất nghiệp giảm xuống mức 0%', 'Lãi suất ngân hàng giảm về mức âm'], a: 0 },
+    { id: uid('q'), q: 'Chỉ số GDP đo lường điều gì?', opts: ['Tổng giá trị thị trường của tất cả hàng hoá và dịch vụ cuối cùng được sản xuất ra trong phạm vi một lãnh thổ quốc gia trong một thời kỳ nhất định', 'Tổng thu nhập của công dân một nước ở cả trong và ngoài nước', 'Tổng kim ngạch xuất nhập khẩu hàng năm', 'Tổng số vốn đầu tư trực tiếp nước ngoài (FDI)'], a: 0 },
+    { id: uid('q'), q: 'Khi Ngân hàng Trung ương tăng lãi suất điều hành, tác động trực tiếp thường thấy là gì?', opts: ['Chi phí vay vốn tăng lên, giúp kiềm chế lạm phát', 'Cung tiền trong lưu thông tăng đột biến', 'Người dân rút hết tiền gửi ngân hàng để tiêu dùng', 'Tỷ giá hối đoái lập tức giảm về 0'], a: 0 },
+    { id: uid('q'), q: 'Cổ phiếu ưu đãi cổ tức thường có đặc điểm nào sau đây?', opts: ['Được nhận cổ tức với mức cố định trước cổ đông phổ thông', 'Có quyền biểu quyết cao gấp 10 lần cổ phiếu phổ thông', 'Bắt buộc phải hoàn trả vốn gốc sau 1 năm', 'Không bao giờ được chuyển nhượng'], a: 0 },
+    { id: uid('q'), q: 'Đa dạng hoá danh mục đầu tư giúp nhà đầu tư giảm thiểu loại rủi ro nào?', opts: ['Rủi ro phi hệ thống (rủi ro riêng biệt của từng doanh nghiệp)', 'Toàn bộ rủi ro hệ thống của thị trường', 'Rủi ro thay đổi chính sách thuế quốc gia', 'Rủi ro thiên tai trên phạm vi toàn cầu'], a: 0 }
+  ];
+  await saveDeckToCloud({
+    id: sampleId,
+    name: 'Đề mẫu: Kiến thức Tài chính – Kinh tế',
+    owner: uKey,
+    questions: sampleQuestions,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  });
+}
+
+async function saveDeckToCloud(deckObj) {
+  if (!currentUser) return;
+  const uKey = deckObj.owner || currentUser.usernameKey;
+  const normalized = { ...deckObj, owner: uKey, updatedAt: Date.now() };
+  if (uKey === currentUser.usernameKey) {
+    const idx = DECKS.findIndex(d => d.id === normalized.id);
+    if (idx >= 0) DECKS[idx] = normalized;
+    else DECKS.unshift(normalized);
+    saveOfflineSnapshot(uKey);
+    updateTopDeckLabel();
+    renderActiveTab();
+  }
+
+  if (!navigator.onLine || !cloudReady || !db || !fb) {
+    markPendingSync(currentUser.usernameKey, 'saveDeck', normalized.id);
+    setCloudSyncUI('offline', 'Ngoại tuyến');
+    return;
+  }
+  setCloudSyncUI('syncing', 'Đang lưu...');
+  try {
+    await fb.setDoc(deckDocRef(normalized.id), {
+      id: normalized.id,
+      name: normalized.name,
+      owner: uKey,
+      questionsJson: JSON.stringify(normalized.questions || []),
+      createdAt: normalized.createdAt || Date.now(),
+      updatedAt: normalized.updatedAt
+    });
+    setCloudSyncUI('ok', 'Cloud');
+  } catch (e) {
+    markPendingSync(currentUser.usernameKey, 'saveDeck', normalized.id);
+    setCloudSyncUI('offline', 'Ngoại tuyến');
+  }
+}
+
+async function deleteDeckFromCloud(deckId) {
+  if (!currentUser) return;
+  const uKey = currentUser.usernameKey;
+  DECKS = DECKS.filter(d => d.id !== deckId);
+  if (CUR_DECK_ID === deckId) CUR_DECK_ID = DECKS.length ? DECKS[0].id : null;
+  if (USER_STATE.answers[deckId] || USER_STATE.answerDetails[deckId] || USER_STATE.practicePos[deckId] || USER_STATE.exams[deckId]) {
+    delete USER_STATE.answers[deckId];
+    delete USER_STATE.answerDetails[deckId];
+    delete USER_STATE.practicePos[deckId];
+    delete USER_STATE.exams[deckId];
+    markPendingSync(uKey, 'state');
+  }
+  saveOfflineSnapshot(uKey);
+  updateTopDeckLabel();
+  renderActiveTab();
+
+  if (!navigator.onLine || !cloudReady || !db || !fb) {
+    markPendingSync(uKey, 'deleteDeck', deckId);
+    setCloudSyncUI('offline', 'Ngoại tuyến');
+    return;
+  }
+  setCloudSyncUI('syncing', 'Đang xoá...');
+  try {
+    await fb.deleteDoc(deckDocRef(deckId));
+    await saveUserStateToCloud();
+    setCloudSyncUI('ok', 'Cloud');
+  } catch (e) {
+    markPendingSync(uKey, 'deleteDeck', deckId);
+    setCloudSyncUI('offline', 'Ngoại tuyến');
+  }
+}
+
+async function saveUserStateToCloud() {
+  if (!currentUser) return;
+  const uKey = currentUser.usernameKey;
+  saveOfflineSnapshot(uKey);
+
+  if (!navigator.onLine || !cloudReady || !db || !fb) {
+    markPendingSync(uKey, 'state');
+    setCloudSyncUI('offline', 'Ngoại tuyến');
+    return;
+  }
+  setCloudSyncUI('syncing', 'Đang lưu...');
+  try {
+    await fb.setDoc(stateDocRef(uKey), {
+      answersJson: JSON.stringify(USER_STATE.answers || {}),
+      answerDetailsJson: JSON.stringify(USER_STATE.answerDetails || {}),
+      practicePosJson: JSON.stringify(USER_STATE.practicePos || {}),
+      examsJson: JSON.stringify(USER_STATE.exams || {}),
+      updatedAt: Date.now()
+    });
+    setCloudSyncUI('ok', 'Cloud');
+  } catch (e) {
+    markPendingSync(uKey, 'state');
+    setCloudSyncUI('offline', 'Ngoại tuyến');
+  }
+}
+
+/* =========================================================
+   ĐIỀU HƯỚNG TAB & CHỌN BỘ ĐỀ
+   ========================================================= */
+function getCurDeck() { return DECKS.find(d => d.id === CUR_DECK_ID) || null; }
+function getDeckAnswers(deckId) { return USER_STATE.answers[deckId] || {}; }
+
+function updateTopDeckLabel() {
+  const cur = getCurDeck();
+  document.getElementById('topDeckLabel').textContent = cur ? cur.name : 'Chưa có bộ đề';
+}
+
+function selectDeck(deckId) {
+  CUR_DECK_ID = deckId;
+  EXAM = null;
+  if (EXAM_TIMER) { clearInterval(EXAM_TIMER); EXAM_TIMER = null; }
+  updateTopDeckLabel();
+  if (CUR_TAB === 'practice') newPractice(true);
+  else renderActiveTab();
+}
+
+function switchTab(tab, subtab = null) {
+  CUR_TAB = tab;
+  if (tab === 'library' && subtab) LIB_SUBTAB = subtab;
+  if (tab === 'profile' && subtab) PROF_SUBTAB = subtab;
+  if (tab === 'admin' && subtab) ADMIN_SUBTAB = subtab;
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+  ['home', 'practice', 'exam', 'library', 'profile', 'admin'].forEach(t => {
+    const sec = document.getElementById('tab-' + t);
+    if (sec) sec.classList.toggle('hidden', t !== tab);
+  });
+  window.scrollTo({ top: 0, behavior: 'instant' });
+
+  if (tab === 'admin' && isAdminUser() && !ADMIN_ACCOUNTS.length) {
+    startAdminCloudSync();
+  }
+
+  if (tab === 'practice' && (!PRACTICE.order.length || PRACTICE.deckId !== CUR_DECK_ID)) {
+    newPractice(true);
+  } else {
+    renderActiveTab();
+  }
+}
+
+function renderActiveTab() {
+  if (!currentUser) return;
+  if (CUR_TAB === 'home') renderHome();
+  else if (CUR_TAB === 'practice') renderPractice();
+  else if (CUR_TAB === 'exam') renderExam();
+  else if (CUR_TAB === 'library') renderLibrary();
+  else if (CUR_TAB === 'profile') renderProfile();
+  else if (CUR_TAB === 'admin') renderAdmin();
+}
+
+function openDeckPickerSheet() {
+  const html = `
+    <button type="button" class="btn btn-pri btn-full" style="margin-bottom:14px;" onclick="closeSheet(); openCreateDeckSheet();">
+      ${ico('plus', 17)} Tạo bộ đề mới
+    </button>
+    ${!DECKS.length ? `<p style="text-align:center; color:var(--muted); padding:20px;">Chưa có bộ đề nào.</p>` : `
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${DECKS.map(d => {
+          const isCur = d.id === CUR_DECK_ID;
+          return `
+            <button type="button" onclick="selectDeck('${esc(d.id)}'); closeSheet();" style="display:flex; align-items:center; justify-content:space-between; width:100%; padding:13px 14px; border-radius:14px; border:1.5px solid ${isCur ? 'var(--pri2)' : 'var(--line)'}; background:${isCur ? '#fef3c7' : '#fff'}; text-align:left; font-family:inherit; cursor:pointer;">
+              <div style="min-width:0; padding-right:10px;">
+                <div style="font-weight:800; font-size:14.5px; color:var(--ink);">${esc(d.name)}</div>
+                <div style="font-size:12px; color:var(--muted); margin-top:2px;">${d.questions.length} câu hỏi</div>
+              </div>
+              ${isCur ? `<span class="chip">Đang chọn</span>` : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `}
+  `;
+  openSheet('Chọn bộ đề', html);
+}
+
+/* =========================================================
+   TAB 1: TRANG CHỦ
+   ========================================================= */
+function renderHome() {
+  const el = document.getElementById('tab-home');
+  let totalQ = 0, totalDone = 0, totalRight = 0;
+  DECKS.forEach(d => {
+    const ans = getDeckAnswers(d.id);
+    totalQ += d.questions.length;
+    d.questions.forEach(q => {
+      if (ans[q.id] !== undefined) {
+        totalDone++;
+        if (ans[q.id] === q.a) totalRight++;
+      }
+    });
+  });
+  const accPct = totalDone ? Math.round((totalRight / totalDone) * 100) : 0;
+
+  el.innerHTML = `
+    <div class="ios-hero">
+      <div class="row-between" style="align-items:flex-start;">
+        <div>
+          <h1>Xin chào, ${esc(currentUser.displayName || currentUser.usernameKey)}!</h1>
+          <p>Ôn tập &amp; thi thử đồng bộ đám mây · Phiên bản v${esc(getCurrentAppVersion())}</p>
+        </div>
+        ${isAdminUser() ? `<button type="button" class="btn btn-pri btn-sm" onclick="switchTab('admin')">${ico('shield', 15)} Admin</button>` : ''}
+      </div>
+    </div>
+
+    <div class="stats-grid-2x2">
+      <div class="stat-tile">
+        <div class="stat-ico">${ico('books', 20)}</div>
+        <div><div class="stat-val">${DECKS.length}</div><div class="stat-lbl">Bộ đề</div></div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-ico">${ico('list', 20)}</div>
+        <div><div class="stat-val">${totalQ}</div><div class="stat-lbl">Tổng câu</div></div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-ico" style="background:#d1fae5;color:#047857;">${ico('check', 20)}</div>
+        <div><div class="stat-val">${totalDone}</div><div class="stat-lbl">Đã làm</div></div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-ico">${ico('trophy', 20)}</div>
+        <div><div class="stat-val">${accPct}%</div><div class="stat-lbl">Tỷ lệ đúng</div></div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>Bộ đề của bạn</h2>
+      <button type="button" class="btn btn-pri btn-sm" onclick="openCreateDeckSheet()">${ico('plus', 15)} Tạo mới</button>
+    </div>
+
+    ${!DECKS.length ? `
+      <div class="ios-card" style="text-align:center; padding:32px 16px;">
+        <p style="color:var(--muted); margin-bottom:14px;">Chưa có bộ đề nào. Hãy tạo mới hoặc tải lên từ file PDF/TXT/JSON.</p>
+        <button type="button" class="btn btn-pri" onclick="switchTab('library', 'upload')">${ico('upload', 16)} Tải đề ngay</button>
+      </div>
+    ` : DECKS.map(d => {
+      const ans = getDeckAnswers(d.id);
+      const done = d.questions.filter(q => ans[q.id] !== undefined).length;
+      const right = d.questions.filter(q => ans[q.id] === q.a).length;
+      const pct = d.questions.length ? Math.round((done / d.questions.length) * 100) : 0;
+      const isCur = d.id === CUR_DECK_ID;
+      return `
+        <div class="ios-card" style="${isCur ? 'border-color:var(--pri2);' : ''}">
+          <div class="row-between" style="align-items:flex-start; margin-bottom:8px;">
+            <div style="font-size:16px; font-weight:800; color:var(--ink); line-height:1.35; cursor:pointer;" onclick="selectDeck('${esc(d.id)}'); switchTab('practice')">
+              ${esc(d.name)}
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:6px 8px;" onclick="openDeckActionsSheet('${esc(d.id)}')" aria-label="Tuỳ chọn">
+              ${ico('dots', 16)}
+            </button>
+          </div>
+          <div class="row-between" style="font-size:12.5px; color:var(--muted); font-weight:700; margin-bottom:6px;">
+            <span>${d.questions.length} câu · Đúng ${right}/${done}</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="progress-bar" style="margin-bottom:14px;"><i style="width:${pct}%"></i></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="btn btn-pri btn-sm" onclick="selectDeck('${esc(d.id)}'); switchTab('practice')">${ico('play', 14)} Ôn tập</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="selectDeck('${esc(d.id)}'); switchTab('exam')">${ico('exam', 14)} Thi thử</button>
+          </div>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
+function openDeckActionsSheet(deckId) {
+  const d = DECKS.find(x => x.id === deckId);
+  if (!d) return;
+  openSheet(d.name, `
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button type="button" class="btn btn-ghost btn-full" onclick="closeSheet(); openRenameDeckSheet('${esc(d.id)}')">
+        ${ico('edit', 17)} Đổi tên bộ đề
+      </button>
+      ${isAdminUser() ? `
+        <button type="button" class="btn btn-ok btn-full" onclick="closeSheet(); openDistributeDeckSheet('${esc(d.id)}')">
+          ${ico('send', 17)} Cấp phát bộ đề cho học viên
+        </button>
+      ` : ''}
+      <button type="button" class="btn btn-bad btn-full" onclick="closeSheet(); deleteDeckPrompt('${esc(d.id)}')">
+        ${ico('trash', 17)} Xoá bộ đề vĩnh viễn
+      </button>
+    </div>
+  `);
+}
+
+function openCreateDeckSheet() {
+  openSheet('Tạo bộ đề mới', `
+    <label class="form-lbl">Tên bộ đề</label>
+    <input type="text" id="newDeckNameInput" placeholder="VD: Kinh tế vi mô - Chương 1" style="width:100%; margin-bottom:14px;">
+    <button type="button" class="btn btn-pri btn-full" onclick="submitCreateDeck()">Tạo bộ đề</button>
+  `);
+}
+
+async function submitCreateDeck() {
+  const name = (document.getElementById('newDeckNameInput')?.value || '').trim();
+  if (!name) { toast('Vui lòng nhập tên bộ đề', 'warn'); return; }
+  const newId = uid('deck');
+  await saveDeckToCloud({ id: newId, name, owner: currentUser.usernameKey, questions: [], createdAt: Date.now(), updatedAt: Date.now() });
+  CUR_DECK_ID = newId;
+  closeSheet();
+  toast(`Đã tạo "${name}"`, 'ok');
+}
+
+function openRenameDeckSheet(deckId) {
+  const d = DECKS.find(x => x.id === deckId);
+  if (!d) return;
+  openSheet('Đổi tên bộ đề', `
+    <input type="text" id="renameDeckInput" value="${esc(d.name)}" style="width:100%; margin-bottom:14px;">
+    <button type="button" class="btn btn-pri btn-full" onclick="submitRenameDeck('${esc(deckId)}')">Lưu tên mới</button>
+  `);
+}
+
+async function submitRenameDeck(deckId) {
+  const d = DECKS.find(x => x.id === deckId);
+  const name = (document.getElementById('renameDeckInput')?.value || '').trim();
+  if (!d || !name) return;
+  await saveDeckToCloud({ ...d, name });
+  closeSheet();
+  toast('Đã đổi tên bộ đề', 'ok');
+}
+
+async function deleteDeckPrompt(deckId) {
+  const d = DECKS.find(x => x.id === deckId);
+  if (!d) return;
+  const ok = await iosConfirm('Xoá bộ đề', `Xoá vĩnh viễn "${d.name}" và toàn bộ tiến trình liên quan?`, 'Xoá');
+  if (!ok) return;
+  await deleteDeckFromCloud(deckId);
+  toast('Đã xoá bộ đề', 'ok');
+}
+
+/* =========================================================
+   TAB 2: ÔN TẬP
+   ========================================================= */
+function setPracticeFilter(f) { P_FILTER = f; newPractice(false); }
+function togglePracticeShuffle(checked) { P_SHUFFLE = checked; newPractice(false); }
+
+function newPractice(restorePos = false) {
+  const deck = getCurDeck();
+  if (!deck) { PRACTICE = { deckId: null, order: [], idx: 0 }; renderPractice(); return; }
+  const ans = getDeckAnswers(deck.id);
+  let list = deck.questions.filter(q => {
+    const c = ans[q.id];
+    if (P_FILTER === 'unseen') return c === undefined;
+    if (P_FILTER === 'wrong') return c !== undefined && c !== q.a;
+    if (P_FILTER === 'right') return c !== undefined && c === q.a;
+    return true;
+  }).map(q => q.id);
+
+  if (P_SHUFFLE) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+  }
+
+  let startIdx = 0;
+  if (restorePos && P_FILTER === 'all' && !P_SHUFFLE) {
+    const savedPos = USER_STATE.practicePos?.[deck.id];
+    if (typeof savedPos === 'number' && savedPos >= 0 && savedPos < list.length) startIdx = savedPos;
+  }
+  PRACTICE = { deckId: deck.id, order: list, idx: startIdx };
+  renderPractice();
+}
+
+function renderPractice() {
+  const el = document.getElementById('tab-practice');
+  const deck = getCurDeck();
+  if (!deck) {
+    el.innerHTML = `<div class="ios-card" style="text-align:center; padding:32px;">Hãy chọn hoặc tạo một bộ đề để bắt đầu ôn tập.</div>`;
+    return;
+  }
+
+  const ans = getDeckAnswers(deck.id);
+  const totalInDeck = deck.questions.length;
+  const doneInDeck = deck.questions.filter(q => ans[q.id] !== undefined).length;
+  const rightInDeck = deck.questions.filter(q => ans[q.id] === q.a).length;
+  const pct = totalInDeck ? Math.round((doneInDeck / totalInDeck) * 100) : 0;
+
+  let bodyHtml = '';
+  if (!PRACTICE.order.length) {
+    bodyHtml = `
+      <div class="ios-card" style="text-align:center; padding:34px 16px;">
+        <p style="color:var(--muted); margin-bottom:14px;">Không có câu hỏi nào khớp bộ lọc hiện tại.</p>
+        <button type="button" class="btn btn-pri btn-sm" onclick="setPracticeFilter('all')">Hiện tất cả câu hỏi</button>
+      </div>
+    `;
+  } else {
+    if (PRACTICE.idx >= PRACTICE.order.length) PRACTICE.idx = 0;
+    const qId = PRACTICE.order[PRACTICE.idx];
+    const q = deck.questions.find(x => x.id === qId);
+    if (q) {
+      const chosen = ans[q.id];
+      const isAnswered = chosen !== undefined;
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+      bodyHtml = `
+        <div class="ios-card" id="practiceSwipeCard">
+          <div class="row-between" style="margin-bottom:12px;">
+            <span class="chip">Câu ${PRACTICE.idx + 1} / ${PRACTICE.order.length}</span>
+            ${isAnswered
+              ? (chosen === q.a ? `<span class="chip chip-ok">${ico('check', 13)} Chính xác</span>` : `<span class="chip chip-bad">${ico('cross', 13)} Chưa đúng</span>`)
+              : `<button type="button" class="btn btn-ghost btn-sm" style="padding:4px 10px; font-size:12px;" onclick="newPractice(false)">${ico('refresh', 13)} Làm mới</button>`}
+          </div>
+
+          <div class="stem">${esc(q.q)}</div>
+
+          <div class="opts">
+            ${q.opts.map((optText, idx) => {
+              let cls = 'opt';
+              const isChosen = isAnswered && idx === chosen;
+              if (isAnswered) {
+                if (idx === q.a) cls += ' correct';
+                else if (isChosen) cls += ' wrong';
+              }
+              return `
+                <button type="button" class="${cls}" onclick="answerPractice('${esc(q.id)}', ${idx})">
+                  <span class="letter">${letters[idx] || idx + 1}</span>
+                  <div class="otext">
+                    <div>${esc(optText)}</div>
+                    ${isChosen ? `<span class="chosen-badge">Bạn đã chọn</span>` : ''}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${isAnswered ? `
+            <div class="result-line ${chosen === q.a ? 'ok' : 'bad'}">
+              ${chosen === q.a
+                ? `Chính xác! Đáp án ${letters[chosen]}: ${esc(q.opts[chosen])}`
+                : `Chưa đúng. Đáp án đúng là ${letters[q.a]}: ${esc(q.opts[q.a])}`}
+            </div>
+          ` : ''}
+
+          <div class="action-bar">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="movePractice(-1)" ${PRACTICE.idx === 0 ? 'disabled' : ''}>← Trước</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openPracticeGridSheet()">
+              ${ico('grid', 15)} ${PRACTICE.idx + 1}/${PRACTICE.order.length}
+            </button>
+            <button type="button" class="btn btn-pri btn-sm" onclick="movePractice(1)" ${PRACTICE.idx >= PRACTICE.order.length - 1 ? 'disabled' : ''}>Tiếp →</button>
+          </div>
+
+          ${isAnswered ? `
+            <button type="button" class="btn btn-ghost btn-sm btn-full" style="margin-top:8px;" onclick="clearSingleAnswer('${esc(q.id)}')">
+              ${ico('refresh', 14)} Làm lại câu này
+            </button>
+          ` : ''}
+          <div class="swipe-hint">Vuốt trái / phải trên thẻ để chuyển câu</div>
+        </div>
+      `;
+    }
+  }
+
+  el.innerHTML = `
+    <div class="segmented">
+      <button type="button" class="seg-btn ${P_FILTER === 'all' ? 'active' : ''}" onclick="setPracticeFilter('all')">Tất cả</button>
+      <button type="button" class="seg-btn ${P_FILTER === 'unseen' ? 'active' : ''}" onclick="setPracticeFilter('unseen')">Chưa làm</button>
+      <button type="button" class="seg-btn ${P_FILTER === 'wrong' ? 'active' : ''}" onclick="setPracticeFilter('wrong')">Sai</button>
+      <button type="button" class="seg-btn ${P_FILTER === 'right' ? 'active' : ''}" onclick="setPracticeFilter('right')">Đúng</button>
+    </div>
+
+    <div class="ios-card" style="padding:12px 14px;">
+      <div class="row-between" style="margin-bottom:8px;">
+        <span style="font-size:12.5px; font-weight:700; color:var(--muted);">Tiến độ: ${doneInDeck}/${totalInDeck} (${pct}%) · Đúng ${rightInDeck}</span>
+        <label class="row" style="gap:7px; font-size:12.5px; font-weight:700; cursor:pointer;">
+          <span>Xáo trộn</span>
+          <span class="ios-switch">
+            <input type="checkbox" ${P_SHUFFLE ? 'checked' : ''} onchange="togglePracticeShuffle(this.checked)">
+            <span class="ios-slider"></span>
+          </span>
+        </label>
+      </div>
+      <div class="progress-bar"><i style="width:${pct}%"></i></div>
+    </div>
+
+    ${bodyHtml}
+  `;
+
+  bindSwipe(document.getElementById('practiceSwipeCard'), () => movePractice(1), () => movePractice(-1));
+}
+
+function openPracticeGridSheet() {
+  const deck = getCurDeck();
+  if (!deck) return;
+  const ans = getDeckAnswers(deck.id);
+  const html = `
+    <div class="row" style="font-size:12px; color:var(--muted); font-weight:700; margin-bottom:12px;">
+      <span class="chip" style="background:var(--pri2);color:#fff;">Đang xem</span>
+      <span class="chip chip-ok">Đúng</span>
+      <span class="chip chip-bad">Sai</span>
+    </div>
+    <div class="navgrid">
+      ${PRACTICE.order.map((itemId, i) => {
+        const st = ans[itemId];
+        const qObj = deck.questions.find(x => x.id === itemId);
+        let c = '';
+        if (i === PRACTICE.idx) c = 'cur';
+        else if (st !== undefined && qObj) c = (st === qObj.a) ? 'correct' : 'wrong';
+        return `<button type="button" class="${c}" onclick="jumpPractice(${i}); closeSheet();">${i + 1}</button>`;
+      }).join('')}
+    </div>
+  `;
+  openSheet(`Mục lục câu (${PRACTICE.order.length} câu)`, html);
+}
+
+async function answerPractice(qId, optIdx) {
+  const deck = getCurDeck();
+  if (!deck) return;
+  const q = deck.questions.find(item => item.id === qId);
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+  if (!USER_STATE.answers[deck.id]) USER_STATE.answers[deck.id] = {};
+  if (!USER_STATE.answerDetails[deck.id]) USER_STATE.answerDetails[deck.id] = {};
+  if (!USER_STATE.practicePos) USER_STATE.practicePos = {};
+
+  USER_STATE.answers[deck.id][qId] = optIdx;
+  USER_STATE.answerDetails[deck.id][qId] = {
+    chosenIdx: optIdx,
+    chosenLetter: letters[optIdx] || String(optIdx + 1),
+    chosenText: q?.opts?.[optIdx] || '',
+    correctIdx: q ? q.a : 0,
+    correctLetter: q ? (letters[q.a] || String(q.a + 1)) : 'A',
+    correctText: q?.opts?.[q.a] || '',
+    isCorrect: q ? optIdx === q.a : false,
+    updatedAt: Date.now()
+  };
+  USER_STATE.practicePos[deck.id] = PRACTICE.idx;
+
+  renderPractice();
+  await saveUserStateToCloud();
+}
+
+async function clearSingleAnswer(qId) {
+  const deck = getCurDeck();
+  if (!deck || !USER_STATE.answers[deck.id]) return;
+  delete USER_STATE.answers[deck.id][qId];
+  if (USER_STATE.answerDetails[deck.id]) delete USER_STATE.answerDetails[deck.id][qId];
+  renderActiveTab();
+  await saveUserStateToCloud();
+}
+
+function movePractice(delta) {
+  const next = PRACTICE.idx + delta;
+  if (next >= 0 && next < PRACTICE.order.length) {
+    PRACTICE.idx = next;
+    if (PRACTICE.deckId) {
+      if (!USER_STATE.practicePos) USER_STATE.practicePos = {};
+      USER_STATE.practicePos[PRACTICE.deckId] = next;
+    }
+    renderPractice();
+  }
+}
+
+function jumpPractice(i) {
+  PRACTICE.idx = i;
+  if (PRACTICE.deckId) {
+    if (!USER_STATE.practicePos) USER_STATE.practicePos = {};
+    USER_STATE.practicePos[PRACTICE.deckId] = i;
+  }
+  renderPractice();
+}
+
+/* =========================================================
+   TAB 3: THI THỬ
+   ========================================================= */
+function renderExam() {
+  const el = document.getElementById('tab-exam');
+  const deck = getCurDeck();
+  if (!deck) {
+    el.innerHTML = `<div class="ios-card" style="text-align:center; padding:32px;">Vui lòng chọn một bộ đề trước khi thi thử.</div>`;
+    return;
+  }
+
+  if (!EXAM) {
+    const maxQ = deck.questions.length;
+    el.innerHTML = `
+      <div class="ios-hero">
+        <h1>${ico('exam', 22)} Thi thử tính giờ</h1>
+        <p>Bộ đề: <b>${esc(deck.name)}</b> (${maxQ} câu hỏi)</p>
+      </div>
+      <div class="ios-group">
+        <div class="ios-group-row">
+          <span class="lbl">Số câu hỏi (tối đa ${maxQ})</span>
+          <input type="number" id="exCount" min="1" max="${maxQ}" value="${Math.min(20, maxQ)}" style="width:92px; text-align:center; padding:8px;">
+        </div>
+        <div class="ios-group-row">
+          <span class="lbl">Thời gian (phút)</span>
+          <input type="number" id="exMinutes" min="1" max="180" value="15" style="width:92px; text-align:center; padding:8px;">
+        </div>
+      </div>
+      <button type="button" class="btn btn-pri btn-full" onclick="startExam()" ${maxQ === 0 ? 'disabled' : ''}>
+        ${ico('rocket', 18)} Bắt đầu làm bài thi
+      </button>
+    `;
+    return;
+  }
+
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+  if (EXAM.submitted) {
+    el.innerHTML = `
+      <div class="ios-hero" style="text-align:center;">
+        <div style="font-size:13px; font-weight:800; color:#78350f; margin-bottom:4px;">KẾT QUẢ BÀI THI</div>
+        <div style="font-size:40px; font-weight:900; color:var(--pri2); line-height:1.1;">${EXAM.score}<span style="font-size:20px;">/10</span></div>
+        <p style="margin-top:6px;">Đúng <b>${EXAM.correctCount}/${EXAM.questions.length}</b> câu · Thời gian: <b>${formatDuration(EXAM.elapsedSec)}</b></p>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
+        <button type="button" class="btn btn-pri btn-sm" onclick="EXAM=null; renderExam();">${ico('refresh', 15)} Thi lại</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="switchTab('profile', 'history')">${ico('history', 15)} Lịch sử thi</button>
+      </div>
+      ${EXAM.questions.map((q, i) => {
+        const uAns = EXAM.userAnswers[q.id];
+        const isOk = uAns === q.a;
+        return `
+          <div class="ios-card" style="border-color:${isOk ? '#a7f3d0' : '#fecaca'};">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span class="chip">Câu ${i + 1}</span>
+              ${isOk ? `<span class="chip chip-ok">${ico('check', 12)} Đúng</span>` : `<span class="chip chip-bad">${ico('cross', 12)} Sai</span>`}
+            </div>
+            <div class="stem" style="font-size:15px; margin-bottom:10px;">${esc(q.q)}</div>
+            <div class="opts">
+              ${q.opts.map((o, idx) => {
+                let c = 'opt';
+                if (idx === q.a) c += ' correct';
+                else if (idx === uAns) c += ' wrong';
+                return `<div class="${c}" style="padding:10px 12px; cursor:default;"><span class="letter">${letters[idx]}</span><span class="otext">${esc(o)}</span></div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    `;
+    return;
+  }
+
+  const q = EXAM.questions[EXAM.idx];
+  const uAns = EXAM.userAnswers[q.id];
+  const answeredCount = Object.keys(EXAM.userAnswers).length;
+
+  el.innerHTML = `
+    <div class="exam-sticky-bar">
+      <div class="row" style="gap:6px;">
+        <span style="display:inline-flex; align-items:center; gap:5px; font-weight:900; font-size:16px; color:var(--pri2);">
+          ${ico('clock', 18)} <span id="examCountdown">${formatDuration(EXAM.remainSec)}</span>
+        </span>
+        <span class="chip">${answeredCount}/${EXAM.questions.length}</span>
+      </div>
+      <button type="button" class="btn btn-pri btn-sm" onclick="submitExamConfirm()">${ico('check', 15)} Nộp bài</button>
+    </div>
+
+    <div class="ios-card" id="examSwipeCard">
+      <div class="row-between" style="margin-bottom:12px;">
+        <span class="chip">Câu ${EXAM.idx + 1} / ${EXAM.questions.length}</span>
+        <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 10px;" onclick="openExamGridSheet()">
+          ${ico('grid', 14)} Phiếu trả lời
+        </button>
+      </div>
+      <div class="stem">${esc(q.q)}</div>
+      <div class="opts">
+        ${q.opts.map((optText, idx) => `
+          <button type="button" class="opt ${uAns === idx ? 'selected' : ''}" onclick="selectExamAnswer('${esc(q.id)}', ${idx})">
+            <span class="letter">${letters[idx]}</span>
+            <span class="otext">${esc(optText)}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="action-bar">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="moveExam(-1)" ${EXAM.idx === 0 ? 'disabled' : ''}>← Trước</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="openExamGridSheet()">${EXAM.idx + 1}/${EXAM.questions.length}</button>
+        <button type="button" class="btn btn-pri btn-sm" onclick="moveExam(1)" ${EXAM.idx >= EXAM.questions.length - 1 ? 'disabled' : ''}>Tiếp →</button>
+      </div>
+      <div class="swipe-hint">Vuốt trái / phải trên thẻ để chuyển câu</div>
+    </div>
+  `;
+
+  bindSwipe(document.getElementById('examSwipeCard'), () => moveExam(1), () => moveExam(-1));
+}
+
+function openExamGridSheet() {
+  if (!EXAM) return;
+  const html = `
+    <div class="navgrid">
+      ${EXAM.questions.map((item, i) => {
+        const c = i === EXAM.idx ? 'cur' : (EXAM.userAnswers[item.id] !== undefined ? 'done' : '');
+        return `<button type="button" class="${c}" onclick="EXAM.idx=${i}; closeSheet(); renderExam();">${i + 1}</button>`;
+      }).join('')}
+    </div>
+  `;
+  openSheet('Phiếu trả lời', html);
+}
+
+function moveExam(delta) {
+  if (!EXAM || EXAM.submitted) return;
+  const next = EXAM.idx + delta;
+  if (next >= 0 && next < EXAM.questions.length) {
+    EXAM.idx = next;
+    renderExam();
+  }
+}
+
+function startExam() {
+  const deck = getCurDeck();
+  if (!deck || !deck.questions.length) return;
+  const count = Math.max(1, Math.min(deck.questions.length, parseInt(document.getElementById('exCount').value || '10', 10)));
+  const minutes = Math.max(1, Math.min(180, parseInt(document.getElementById('exMinutes').value || '15', 10)));
+
+  const pool = [...deck.questions];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  EXAM = {
+    deckId: deck.id,
+    questions: pool.slice(0, count),
+    idx: 0,
+    userAnswers: {},
+    totalSec: minutes * 60,
+    remainSec: minutes * 60,
+    elapsedSec: 0,
+    submitted: false
+  };
+
+  if (EXAM_TIMER) clearInterval(EXAM_TIMER);
+  EXAM_TIMER = setInterval(() => {
+    if (!EXAM || EXAM.submitted) return;
+    EXAM.remainSec--;
+    EXAM.elapsedSec++;
+    const cd = document.getElementById('examCountdown');
+    if (cd) cd.textContent = formatDuration(Math.max(0, EXAM.remainSec));
+    if (EXAM.remainSec <= 0) finishExam();
+  }, 1000);
+
+  renderExam();
+}
+
+function selectExamAnswer(qId, idx) {
+  if (!EXAM || EXAM.submitted) return;
+  EXAM.userAnswers[qId] = idx;
+  renderExam();
+}
+
+async function submitExamConfirm() {
+  if (!EXAM) return;
+  const unanswered = EXAM.questions.length - Object.keys(EXAM.userAnswers).length;
+  const msg = unanswered > 0 ? `Bạn còn ${unanswered} câu chưa chọn đáp án. Chắc chắn nộp bài?` : 'Xác nhận nộp bài và chấm điểm ngay?';
+  const ok = await iosConfirm('Nộp bài thi', msg, 'Nộp bài');
+  if (ok) await finishExam();
+}
+
+async function finishExam() {
+  if (!EXAM || EXAM.submitted) return;
+  EXAM.submitted = true;
+  if (EXAM_TIMER) { clearInterval(EXAM_TIMER); EXAM_TIMER = null; }
+
+  let correctCount = 0;
+  EXAM.questions.forEach(q => { if (EXAM.userAnswers[q.id] === q.a) correctCount++; });
+  const score = Math.round((correctCount / EXAM.questions.length) * 100) / 10;
+  EXAM.correctCount = correctCount;
+  EXAM.score = score;
+
+  if (!USER_STATE.exams[EXAM.deckId]) USER_STATE.exams[EXAM.deckId] = [];
+  USER_STATE.exams[EXAM.deckId].unshift({
+    date: Date.now(),
+    score,
+    correct: correctCount,
+    total: EXAM.questions.length,
+    durationSec: EXAM.elapsedSec,
+    details: EXAM.questions.map(q => ({
+      q: q.q,
+      opts: q.opts,
+      a: q.a,
+      chosen: EXAM.userAnswers[q.id] !== undefined ? EXAM.userAnswers[q.id] : null
+    }))
+  });
+
+  renderExam();
+  await saveUserStateToCloud();
+  toast(`Hoàn thành: ${score}/10 điểm!`, 'ok');
+}
+
+/* =========================================================
+   TAB 4: THƯ VIỆN
+   ========================================================= */
+function setLibSubtab(sub) { LIB_SUBTAB = sub; renderLibrary(); }
+
+function renderLibrary() {
+  const el = document.getElementById('tab-library');
+  const segHtml = `
+    <div class="segmented">
+      <button type="button" class="seg-btn ${LIB_SUBTAB === 'list' ? 'active' : ''}" onclick="setLibSubtab('list')">Danh sách câu</button>
+      <button type="button" class="seg-btn ${LIB_SUBTAB === 'wrong' ? 'active' : ''}" onclick="setLibSubtab('wrong')">Câu sai</button>
+      <button type="button" class="seg-btn ${LIB_SUBTAB === 'upload' ? 'active' : ''}" onclick="setLibSubtab('upload')">Tải lên</button>
+    </div>
+  `;
+
+  if (LIB_SUBTAB === 'list') el.innerHTML = segHtml + buildListSubtab();
+  else if (LIB_SUBTAB === 'wrong') el.innerHTML = segHtml + buildWrongSubtab();
+  else el.innerHTML = segHtml + buildUploadSubtab();
+}
+
+function buildListSubtab() {
+  const deck = getCurDeck();
+  if (!deck) return `<div class="ios-card" style="text-align:center; padding:32px;">Chưa chọn bộ đề nào.</div>`;
+
+  const ans = getDeckAnswers(deck.id);
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const qLower = LIST_SEARCH.trim().toLowerCase();
+  const rows = deck.questions.filter(q => !qLower || q.q.toLowerCase().includes(qLower) || q.opts.some(o => o.toLowerCase().includes(qLower)));
+
+  return `
+    <div class="ios-search">
+      <span class="s-ico">${ico('search', 17)}</span>
+      <input type="text" value="${esc(LIST_SEARCH)}" placeholder="Tìm câu hỏi hoặc đáp án..." oninput="LIST_SEARCH=this.value; renderLibrary();">
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
+      <button type="button" class="btn btn-pri btn-sm" onclick="openEditQuestionSheet('__NEW__')">${ico('plus', 15)} Thêm câu hỏi</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="exportCurrentDeckJson()">${ico('download', 15)} Xuất JSON</button>
+    </div>
+    ${!rows.length ? `<div class="ios-card" style="text-align:center; padding:28px; color:var(--muted);">Không có câu hỏi nào.</div>` :
+      rows.map((q, idx) => {
+        const st = ans[q.id];
+        return `
+          <div class="ios-card">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span class="chip">Câu #${idx + 1}</span>
+              <div class="row" style="gap:6px;">
+                <button type="button" class="btn btn-ghost btn-sm" style="padding:6px 9px;" onclick="openEditQuestionSheet('${esc(q.id)}')">${ico('edit', 14)}</button>
+                <button type="button" class="btn btn-bad btn-sm" style="padding:6px 9px;" onclick="deleteDeckQuestion('${esc(q.id)}')">${ico('trash', 14)}</button>
+              </div>
+            </div>
+            <div style="font-weight:800; font-size:15px; margin-bottom:8px; line-height:1.45;">${esc(q.q)}</div>
+            <div style="font-size:13.5px; color:var(--muted); display:flex; flex-direction:column; gap:4px;">
+              ${q.opts.map((o, oi) => {
+                const isUser = st === oi;
+                const style = oi === q.a ? 'color:#047857; font-weight:700;' : (isUser ? 'color:#b91c1c; font-weight:700;' : '');
+                return `<div style="${style}">${letters[oi]}. ${esc(o)}${isUser ? ' <span class="chosen-badge">Bạn đã chọn</span>' : ''}</div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('')}
+  `;
+}
+
+function buildWrongSubtab() {
+  const deck = getCurDeck();
+  if (!deck) return `<div class="ios-card" style="text-align:center; padding:32px;">Chưa chọn bộ đề nào.</div>`;
+  const ans = getDeckAnswers(deck.id);
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const wrongQs = deck.questions.filter(q => ans[q.id] !== undefined && ans[q.id] !== q.a);
+
+  if (!wrongQs.length) {
+    return `<div class="ios-card" style="text-align:center; padding:34px 16px; color:#047857; font-weight:700;">Tuyệt vời! Không có câu sai nào trong bộ đề này.</div>`;
+  }
+
+  return `
+    <button type="button" class="btn btn-pri btn-full" style="margin-bottom:14px;" onclick="P_FILTER='wrong'; switchTab('practice'); newPractice(false);">
+      ${ico('play', 16)} Luyện ngay ${wrongQs.length} câu sai
+    </button>
+    ${wrongQs.map((q, i) => `
+      <div class="ios-card" style="border-color:#fecaca;">
+        <div class="row-between" style="margin-bottom:8px;">
+          <span class="chip chip-bad">Câu sai #${i + 1}</span>
+          <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 10px; font-size:12px;" onclick="clearSingleAnswer('${esc(q.id)}')">Đánh dấu chưa làm</button>
+        </div>
+        <div style="font-weight:800; font-size:15px; margin-bottom:8px;">${esc(q.q)}</div>
+        <div style="font-size:13.5px; color:#b91c1c; margin-bottom:4px;">Bạn chọn: <b>${letters[ans[q.id]]}. ${esc(q.opts[ans[q.id]])}</b></div>
+        <div style="font-size:13.5px; color:#047857;">Đáp án đúng: <b>${letters[q.a]}. ${esc(q.opts[q.a])}</b></div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function buildUploadSubtab() {
+  const letters = ['A', 'B', 'C', 'D'];
+  const defaultDeckName = UPLOADED_FILE_NAME || `Bộ đề mới (${new Date().toLocaleDateString('vi-VN')})`;
+
+  return `
+    <div class="ios-card" style="text-align:center;">
+      <input type="file" id="fileUploadInput" accept=".pdf,.txt,.json,application/pdf,application/json,text/plain" class="hidden" onchange="handleFileUpload(event)">
+      <button type="button" class="btn btn-pri btn-full" style="margin-bottom:10px;" onclick="document.getElementById('fileUploadInput').click()">
+        ${ico('upload', 18)} Chọn file đề (.PDF / .TXT / .JSON)
+      </button>
+      <button type="button" class="btn btn-ghost btn-full btn-sm" onclick="SHOW_PASTE_BOX=!SHOW_PASTE_BOX; renderLibrary();">
+        ${ico('edit', 15)} ${SHOW_PASTE_BOX ? 'Ẩn khung dán câu hỏi' : 'Dán văn bản câu hỏi'}
+      </button>
+      ${UPLOAD_STATUS_MSG ? `<div style="margin-top:10px;"><span class="chip">${esc(UPLOAD_STATUS_MSG)}</span></div>` : ''}
+
+      ${SHOW_PASTE_BOX ? `
+        <div style="margin-top:14px; text-align:left;">
+          <textarea id="rawTextInput" placeholder="Câu 1: Thủ đô của Việt Nam là gì?&#10;A. TP.HCM&#10;B. Hà Nội&#10;C. Đà Nẵng&#10;D. Hải Phòng&#10;Đáp án: B">${esc(LAST_EXTRACTED_RAW_TEXT)}</textarea>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+            <button type="button" class="btn btn-pri btn-sm" onclick="parseRawTextToPreview()">${ico('bolt', 15)} Phân tích</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="clearConvertData()">Xoá trắng</button>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+
+    ${CV_PREVIEW.length ? `
+      <div class="ios-card">
+        <div style="font-weight:900; font-size:16px; margin-bottom:10px;">Xem trước (${CV_PREVIEW.length} câu)</div>
+        <input type="text" id="newDeckFromUploadName" value="${esc(defaultDeckName)}" placeholder="Tên bộ đề mới..." style="width:100%; margin-bottom:10px;">
+        <div style="display:grid; grid-template-columns:1fr; gap:8px;">
+          <button type="button" class="btn btn-pri btn-full" onclick="savePreviewAsNewDeck()">${ico('plus', 16)} Lưu thành bộ đề mới</button>
+          ${CUR_DECK_ID ? `<button type="button" class="btn btn-ok btn-full btn-sm" onclick="appendPreviewToCurDeck()">Thêm vào bộ đề đang chọn</button>` : ''}
+        </div>
+      </div>
+
+      ${CV_PREVIEW.map((q, i) => `
+        <div class="ios-card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <span class="chip">Câu #${i + 1}</span>
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 9px;" onclick="openEditPreviewSheet(${i})">${ico('edit', 14)} Sửa</button>
+          </div>
+          <div style="font-weight:800; font-size:14.5px; margin-bottom:8px;">${esc(q.q)}</div>
+          <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+            ${q.opts.map((o, oi) => `<div style="${oi === q.a ? 'color:#047857;font-weight:700;' : ''}">${letters[oi]}. ${esc(o)}</div>`).join('')}
+          </div>
+          <div class="row-between">
+            <span style="font-size:12.5px; font-weight:700; color:var(--muted);">Đáp án đúng:</span>
+            <div class="row" style="gap:6px;">
+              ${letters.map((L, oi) => `<button type="button" class="btn-a ${q.a === oi ? 'sel' : ''}" onclick="CV_PREVIEW[${i}].a=${oi}; renderLibrary();">${L}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    ` : ''}
+  `;
+}
+
+/* =========================================================
+   TAB 5: CÁ NHÂN (TIẾN TRÌNH | LỊCH SỬ THI | TÀI KHOẢN & BẢN VÁ)
+   ========================================================= */
+function setProfSubtab(sub) { PROF_SUBTAB = sub; renderProfile(); }
+
+function renderProfile() {
+  const el = document.getElementById('tab-profile');
+  const segHtml = `
+    <div class="segmented">
+      <button type="button" class="seg-btn ${PROF_SUBTAB === 'progress' ? 'active' : ''}" onclick="setProfSubtab('progress')">Tiến trình</button>
+      <button type="button" class="seg-btn ${PROF_SUBTAB === 'history' ? 'active' : ''}" onclick="setProfSubtab('history')">Lịch sử thi</button>
+      <button type="button" class="seg-btn ${PROF_SUBTAB === 'account' ? 'active' : ''}" onclick="setProfSubtab('account')">Tài khoản</button>
+    </div>
+  `;
+
+  if (PROF_SUBTAB === 'progress') el.innerHTML = segHtml + buildProgressSubtab();
+  else if (PROF_SUBTAB === 'history') el.innerHTML = segHtml + buildHistorySubtab();
+  else el.innerHTML = segHtml + buildAccountSubtab();
+}
+
+function buildProgressSubtab() {
+  if (!DECKS.length) return `<div class="ios-card" style="text-align:center; padding:32px; color:var(--muted);">Chưa có dữ liệu tiến trình.</div>`;
+  return DECKS.map(d => {
+    const ans = getDeckAnswers(d.id);
+    const total = d.questions.length;
+    const right = d.questions.filter(q => ans[q.id] === q.a).length;
+    const wrong = d.questions.filter(q => ans[q.id] !== undefined && ans[q.id] !== q.a).length;
+    const done = right + wrong;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    return `
+      <div class="ios-card">
+        <div style="font-weight:800; font-size:15.5px; margin-bottom:6px;">${esc(d.name)}</div>
+        <div class="row-between" style="font-size:12.5px; color:var(--muted); font-weight:700; margin-bottom:6px;">
+          <span>Đúng <b style="color:#047857">${right}</b> · Sai <b style="color:#b91c1c">${wrong}</b> · Chưa làm <b>${total - done}</b></span>
+          <span>${pct}%</span>
+        </div>
+        <div class="progress-bar" style="margin-bottom:12px;"><i style="width:${pct}%"></i></div>
+        <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="openSavedAnswersSheet('${esc(d.id)}')" ${done === 0 ? 'disabled' : ''}>
+            ${ico('list', 14)} Đáp án đã lưu (${done})
+          </button>
+          <button type="button" class="btn btn-bad btn-sm" onclick="resetDeckProgress('${esc(d.id)}')">Đặt lại</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function buildHistorySubtab() {
+  const allRows = [];
+  Object.entries(USER_STATE.exams || {}).forEach(([deckId, list]) => {
+    const dName = DECKS.find(d => d.id === deckId)?.name || 'Bộ đề đã xoá';
+    (list || []).forEach(item => allRows.push({ ...item, deckName: dName }));
+  });
+  allRows.sort((a, b) => (b.date || 0) - (a.date || 0));
+  HISTORY_CACHE = allRows;
+
+  if (!allRows.length) {
+    return `<div class="ios-card" style="text-align:center; padding:32px; color:var(--muted);">Chưa có lịch sử làm đề thi thử nào.</div>`;
+  }
+
+  return allRows.map((r, idx) => {
+    const dt = new Date(r.date);
+    const dtStr = dt.toLocaleDateString('vi-VN') + ' ' + dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return `
+      <div class="ios-card" onclick="openExamHistorySheet(${idx})" style="cursor:pointer;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <span style="font-size:12px; color:var(--muted); font-weight:700;">${esc(dtStr)}</span>
+          <span class="chip ${r.score >= 5 ? 'chip-ok' : 'chip-bad'}">${r.score}/10 điểm</span>
+        </div>
+        <div style="font-weight:800; font-size:15px; margin-bottom:4px;">${esc(r.deckName)}</div>
+        <div style="font-size:13px; color:var(--muted);">Đúng ${r.correct}/${r.total} câu · Thời gian: ${formatDuration(r.durationSec || 0)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function buildAccountSubtab() {
+  const roleMap = { admin: 'Quản trị viên (Admin)', student: 'Học viên', vip: 'VIP', teacher: 'Giảng viên' };
+  const expText = currentUser.expiresAt ? new Date(Number(currentUser.expiresAt)).toLocaleDateString('vi-VN') : 'Không giới hạn';
+  const curVer = getCurrentAppVersion();
+  const curBuild = getCurrentAppBuild();
+  const hasOta = !!window.__NGONLU_ACTIVE_OTA__;
+  const hasNewRemote = REMOTE_PATCH_META && Number(REMOTE_PATCH_META.build) > curBuild;
+
+  return `
+    ${isAdminUser() ? `
+      <button type="button" class="btn btn-pri btn-full" style="margin-bottom:14px;" onclick="switchTab('admin')">
+        ${ico('shield', 18)} Mở Bảng điều khiển Quản trị Admin
+      </button>
+    ` : ''}
+
+    <div class="ios-group">
+      <div class="ios-group-row"><span class="lbl">Họ tên</span><span class="val">${esc(currentUser.displayName || currentUser.usernameKey)}</span></div>
+      <div class="ios-group-row"><span class="lbl">Tên đăng nhập</span><span class="val">@${esc(currentUser.usernameKey)}</span></div>
+      <div class="ios-group-row"><span class="lbl">Vai trò</span><span class="val">${esc(roleMap[currentUser.role] || 'Học viên')}</span></div>
+      <div class="ios-group-row"><span class="lbl">Hạn sử dụng</span><span class="val">${esc(expText)}</span></div>
+      <div class="ios-group-row"><span class="lbl">Đám mây</span><span class="val" style="color:#047857;">Firebase (${esc(CUSTOM_FIREBASE_CONFIG.projectId)})</span></div>
+    </div>
+
+    <!-- KHỐI CẬP NHẬT BẢN VÁ OTA -->
+    <div class="ios-card" style="background:#fffbeb;">
+      <div class="row-between" style="margin-bottom:8px;">
+        <div style="font-weight:800; font-size:15px; display:flex; align-items:center; gap:6px;">
+          ${ico('spark', 17)} Phiên bản &amp; Bản vá OTA
+        </div>
+        <span class="chip ${hasNewRemote ? 'chip-bad' : 'chip-ok'}">v${esc(curVer)} (Build ${curBuild})</span>
+      </div>
+      <div style="font-size:13px; color:var(--ink); margin-bottom:12px;">
+        <div>• Trạng thái gói: <b>${hasOta ? 'Đang chạy bản vá OTA mới nhất' : 'Bản gốc đóng gói'}</b></div>
+        <div>• Bộ nhớ ngoại tuyến: <b>${esc(swStatus.text)}</b></div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button type="button" class="btn ${hasNewRemote ? 'btn-pri' : 'btn-ok'} btn-sm" onclick="checkPatchManual()">
+          ${ico('refresh', 14)} ${hasNewRemote ? 'Cập nhật v' + esc(REMOTE_PATCH_META.version) : 'Kiểm tra bản vá'}
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="forceOfflineSave()">
+          ${ico('download', 14)} Lưu ngoại tuyến
+        </button>
+      </div>
+      ${hasOta ? `
+        <button type="button" class="btn btn-ghost btn-sm btn-full" style="margin-top:8px;" onclick="revertOtaToBase()">
+          Gỡ bản vá OTA (Quay về bản gốc)
+        </button>
+      ` : ''}
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button type="button" class="btn btn-pri btn-full" onclick="openChangePasswordSheet()">${ico('key', 17)} Đổi mật khẩu</button>
+      <button type="button" class="btn btn-bad btn-full" onclick="handleLogout()">${ico('logout', 17)} Đăng xuất</button>
+    </div>
+  `;
+}
+
+async function forceOfflineSave() {
+  if (!currentUser) return;
+  saveOfflineSnapshot(currentUser.usernameKey);
+  renderProfile();
+  toast('Đã lưu toàn bộ bộ đề vào bộ nhớ máy!', 'ok');
+}
+
+function openSavedAnswersSheet(deckId) {
+  const deck = DECKS.find(d => d.id === deckId);
+  if (!deck) return;
+  const ans = getDeckAnswers(deckId);
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const answeredQs = deck.questions.filter(q => ans[q.id] !== undefined);
+  if (!answeredQs.length) return;
+
+  const html = answeredQs.map((q, idx) => {
+    const c = ans[q.id];
+    const isOk = c === q.a;
+    return `
+      <div style="border:1.5px solid ${isOk ? '#a7f3d0' : '#fecaca'}; background:${isOk ? '#ecfdf5' : '#fef2f2'}; border-radius:14px; padding:12px; margin-bottom:10px; font-size:13.5px;">
+        <div style="font-weight:800; margin-bottom:5px;">Câu #${idx + 1}: ${esc(q.q)}</div>
+        <div style="color:${isOk ? '#047857' : '#b91c1c'};"><b>Bạn chọn:</b> ${letters[c]}. ${esc(q.opts?.[c] || '')}</div>
+        ${!isOk ? `<div style="color:#047857; margin-top:3px;"><b>Đáp án đúng:</b> ${letters[q.a]}. ${esc(q.opts?.[q.a] || '')}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+  openSheet(`Đáp án đã lưu (${answeredQs.length})`, html);
+}
+
+function openExamHistorySheet(idx) {
+  const r = HISTORY_CACHE[idx];
+  if (!r || !Array.isArray(r.details)) { toast('Bài thi này không có dữ liệu chi tiết', 'info'); return; }
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const html = r.details.map((item, i) => {
+    const isOk = item.chosen === item.a;
+    const chosenStr = item.chosen !== null && item.chosen !== undefined ? `${letters[item.chosen]}. ${esc(item.opts?.[item.chosen] || '')}` : 'Chưa chọn';
+    return `
+      <div style="border:1.5px solid ${isOk ? '#a7f3d0' : '#fecaca'}; background:${isOk ? '#ecfdf5' : '#fef2f2'}; border-radius:14px; padding:12px; margin-bottom:10px; font-size:13.5px;">
+        <div style="font-weight:800; margin-bottom:5px;">Câu ${i + 1}: ${esc(item.q)}</div>
+        <div style="color:${isOk ? '#047857' : '#b91c1c'};"><b>Bạn chọn:</b> ${chosenStr}</div>
+        ${!isOk ? `<div style="color:#047857; margin-top:3px;"><b>Đáp án đúng:</b> ${letters[item.a]}. ${esc(item.opts?.[item.a] || '')}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+  openSheet(`Chi tiết (${r.score}/10 điểm)`, html);
+}
+
+function openChangePasswordSheet() {
+  openSheet('Đổi mật khẩu', `
+    <input type="password" id="accOldPass" placeholder="Mật khẩu hiện tại" style="width:100%; margin-bottom:10px;">
+    <input type="password" id="accNewPass" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" style="width:100%; margin-bottom:14px;">
+    <button type="button" class="btn btn-pri btn-full" onclick="submitChangePassword()">Lưu mật khẩu mới</button>
+  `);
+}
+
+async function submitChangePassword() {
+  if (!navigator.onLine || !cloudReady || !db || !fb) {
+    toast('Cần kết nối mạng để đổi mật khẩu', 'warn');
+    return;
+  }
+  const oldP = (document.getElementById('accOldPass')?.value || '').trim();
+  const newP = (document.getElementById('accNewPass')?.value || '').trim();
+  if (!oldP || !newP) { toast('Nhập đầy đủ mật khẩu cũ và mới', 'warn'); return; }
+  if (newP.length < 6) { toast('Mật khẩu mới cần ít nhất 6 ký tự', 'warn'); return; }
+  const oldHash = await hashPassword(currentUser.usernameKey, oldP);
+  if (oldHash !== currentUser.passHash) { toast('Mật khẩu hiện tại không đúng!', 'bad'); return; }
+  const newHash = await hashPassword(currentUser.usernameKey, newP);
+  await fb.setDoc(accountDocRef(currentUser.usernameKey), { ...currentUser, passHash: newHash, updatedAt: Date.now() });
+  closeSheet();
+  toast('Đã cập nhật mật khẩu mới!', 'ok');
+}
+
+async function resetDeckProgress(deckId) {
+  const ok = await iosConfirm('Đặt lại tiến độ', 'Xoá toàn bộ đáp án đã lưu của bộ đề này để làm lại từ đầu?', 'Đặt lại');
+  if (!ok) return;
+  delete USER_STATE.answers[deckId];
+  delete USER_STATE.answerDetails[deckId];
+  delete USER_STATE.practicePos[deckId];
+  await saveUserStateToCloud();
+  toast('Đã đặt lại tiến độ', 'ok');
+}
+
+/* =========================================================
+   TAB 6: QUẢN TRỊ ADMIN (TÀI KHOẢN | BỘ ĐỀ | TIẾN ĐỘ | BẢN VÁ OTA)
+   ========================================================= */
+function setAdminSubtab(sub) {
+  ADMIN_SUBTAB = sub;
+  if (sub === 'progress' && Object.keys(ADMIN_STATES_MAP).length === 0) {
+    loadAllStudentStatesForAdmin();
+  }
+  renderAdmin();
+}
+
+function renderAdmin() {
+  const el = document.getElementById('tab-admin');
+  if (!el || !isAdminUser()) return;
+
+  const totalUsers = ADMIN_ACCOUNTS.length;
+  const activeUsers = ADMIN_ACCOUNTS.filter(a => a.status !== 'locked' && !(a.expiresAt && Date.now() > Number(a.expiresAt))).length;
+  const lockedUsers = totalUsers - activeUsers;
+
+  const headerHtml = `
+    <div class="ios-hero" style="padding:15px 16px;">
+      <div class="row-between">
+        <div>
+          <h1 style="font-size:18.5px;">${ico('shield', 20)} Quản trị hệ thống NGONLU</h1>
+          <p>Quản lý tài khoản, cấp phát đề &amp; phát hành bản vá OTA</p>
+        </div>
+        <span class="chip chip-ok">${activeUsers}/${totalUsers} hoạt động</span>
+      </div>
+    </div>
+
+    <div class="segmented">
+      <button type="button" class="seg-btn ${ADMIN_SUBTAB === 'accounts' ? 'active' : ''}" onclick="setAdminSubtab('accounts')">Tài khoản (${totalUsers})</button>
+      <button type="button" class="seg-btn ${ADMIN_SUBTAB === 'decks' ? 'active' : ''}" onclick="setAdminSubtab('decks')">Bộ đề (${ADMIN_ALL_DECKS.length})</button>
+      <button type="button" class="seg-btn ${ADMIN_SUBTAB === 'progress' ? 'active' : ''}" onclick="setAdminSubtab('progress')">Tiến độ</button>
+      <button type="button" class="seg-btn ${ADMIN_SUBTAB === 'patch' ? 'active' : ''}" onclick="setAdminSubtab('patch')">Bản vá OTA</button>
+    </div>
+  `;
+
+  if (ADMIN_SUBTAB === 'accounts') {
+    el.innerHTML = headerHtml + buildAdminAccountsView(totalUsers, activeUsers, lockedUsers);
+  } else if (ADMIN_SUBTAB === 'decks') {
+    el.innerHTML = headerHtml + buildAdminDecksView();
+  } else if (ADMIN_SUBTAB === 'progress') {
+    el.innerHTML = headerHtml + buildAdminProgressView();
+  } else {
+    el.innerHTML = headerHtml + buildAdminPatchView();
+  }
+}
+
+function buildAdminAccountsView(totalUsers, activeUsers, lockedUsers) {
+  const roleLabels = { admin: 'Admin', student: 'Học viên', vip: 'VIP', teacher: 'Giảng viên' };
+  const sLower = ADMIN_SEARCH.trim().toLowerCase();
+
+  const filtered = ADMIN_ACCOUNTS.filter(acc => {
+    const isExp = acc.expiresAt && Date.now() > Number(acc.expiresAt);
+    const isLocked = acc.status === 'locked';
+    if (ADMIN_ROLE_FILTER === 'locked') {
+      if (!isLocked && !isExp) return false;
+    } else if (ADMIN_ROLE_FILTER !== 'all') {
+      if ((acc.role || 'student') !== ADMIN_ROLE_FILTER) return false;
+    }
+    if (!sLower) return true;
+    return (acc.usernameKey || '').includes(sLower) || (acc.displayName || '').toLowerCase().includes(sLower);
+  });
+
+  return `
+    <div style="display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:12px;">
+      <button type="button" class="btn btn-pri btn-sm" onclick="openAdminCreateUserSheet()">
+        ${ico('plus', 16)} Cấp tài khoản mới
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="openAdminBulkDistributeSheet()">
+        ${ico('send', 15)} Gửi đề hàng loạt
+      </button>
+    </div>
+
+    <div class="ios-search">
+      <span class="s-ico">${ico('search', 17)}</span>
+      <input type="text" value="${esc(ADMIN_SEARCH)}" placeholder="Tìm theo tên hoặc @username..." oninput="ADMIN_SEARCH=this.value; renderAdmin();">
+    </div>
+
+    <div class="row" style="gap:6px; margin-bottom:12px;">
+      ${[
+        ['all', `Tất cả (${totalUsers})`],
+        ['student', 'Học viên'],
+        ['vip', 'VIP'],
+        ['teacher', 'Giảng viên'],
+        ['locked', `Khoá/Hết hạn (${lockedUsers})`]
+      ].map(([k, lbl]) => `
+        <button type="button" class="btn btn-sm ${ADMIN_ROLE_FILTER === k ? 'btn-pri' : 'btn-ghost'}" style="padding:5px 10px; font-size:12px;" onclick="ADMIN_ROLE_FILTER='${k}'; renderAdmin();">${lbl}</button>
+      `).join('')}
+    </div>
+
+    ${!filtered.length ? `<div class="ios-card" style="text-align:center; padding:28px; color:var(--muted);">Không tìm thấy tài khoản nào.</div>` :
+      filtered.map(acc => {
+        const uKey = acc.usernameKey;
+        const isLocked = acc.status === 'locked';
+        const isExp = acc.expiresAt && Date.now() > Number(acc.expiresAt);
+        const expStr = acc.expiresAt ? new Date(Number(acc.expiresAt)).toLocaleDateString('vi-VN') : 'Vĩnh viễn';
+        const userDeckCount = ADMIN_ALL_DECKS.filter(d => d.owner === uKey).length;
+        const role = uKey === 'admin' ? 'admin' : (acc.role || 'student');
+        const roleChipCls = role === 'admin' ? 'chip-bad' : role === 'vip' ? 'chip-vip' : 'chip';
+
+        return `
+          <div class="ios-card" style="${isLocked || isExp ? 'border-color:#fecaca; opacity:0.92;' : ''}">
+            <div class="row-between" style="align-items:flex-start; margin-bottom:6px;">
+              <div>
+                <div style="font-weight:900; font-size:15.5px; color:var(--ink);">
+                  ${esc(acc.displayName || uKey)}
+                  <span style="font-weight:600; font-size:12.5px; color:var(--muted);">@${esc(uKey)}</span>
+                </div>
+                <div style="font-size:12px; color:var(--muted); margin-top:2px;">
+                  Hạn: <b>${esc(expStr)}</b> · <b>${userDeckCount}</b> bộ đề
+                </div>
+              </div>
+              <div class="row" style="gap:4px;">
+                <span class="chip ${roleChipCls}">${esc(roleLabels[role] || 'Học viên')}</span>
+                ${isLocked ? `<span class="chip chip-bad">Đã khoá</span>` : isExp ? `<span class="chip chip-bad">Hết hạn</span>` : `<span class="chip chip-ok">Mở</span>`}
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:10px;">
+              <button type="button" class="btn btn-ghost btn-sm" style="padding:7px 6px; font-size:12px;" onclick="openAdminEditUserSheet('${esc(uKey)}')">
+                ${ico('edit', 13)} Sửa / Gia hạn
+              </button>
+              <button type="button" class="btn ${isLocked ? 'btn-ok' : 'btn-ghost'} btn-sm" style="padding:7px 6px; font-size:12px;" onclick="adminToggleLockUser('${esc(uKey)}')" ${uKey === 'admin' ? 'disabled' : ''}>
+                ${ico('lock', 13)} ${isLocked ? 'Mở khoá' : 'Khoá'}
+              </button>
+              <button type="button" class="btn btn-bad btn-sm" style="padding:7px 6px; font-size:12px;" onclick="adminDeleteUser('${esc(uKey)}')" ${uKey === 'admin' ? 'disabled' : ''}>
+                ${ico('trash', 13)} Xoá
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+  `;
+}
+
+function openAdminCreateUserSheet() {
+  openSheet('Cấp tài khoản mới', `
+    <label class="form-lbl">Tên đăng nhập (viết liền không dấu)</label>
+    <input type="text" id="admNewUser" placeholder="vd: hocvien01" autocapitalize="none" style="width:100%;">
+
+    <label class="form-lbl">Họ và tên hiển thị</label>
+    <input type="text" id="admNewName" placeholder="vd: Nguyễn Văn A" style="width:100%;">
+
+    <label class="form-lbl">Mật khẩu đăng nhập</label>
+    <input type="text" id="admNewPass" value="123456" style="width:100%;">
+
+    <label class="form-lbl">Vai trò</label>
+    <select id="admNewRole" style="width:100%;">
+      <option value="student">Học viên (Student)</option>
+      <option value="vip">Học viên VIP</option>
+      <option value="teacher">Giảng viên (Teacher)</option>
+      <option value="admin">Quản trị viên (Admin)</option>
+    </select>
+
+    <label class="form-lbl">Thời hạn sử dụng</label>
+    <select id="admNewExpiry" style="width:100%; margin-bottom:16px;">
+      <option value="0">Vĩnh viễn (Không giới hạn)</option>
+      <option value="7">7 ngày</option>
+      <option value="30" selected>30 ngày (1 tháng)</option>
+      <option value="90">90 ngày (3 tháng)</option>
+      <option value="180">180 ngày (6 tháng)</option>
+      <option value="365">365 ngày (1 năm)</option>
+    </select>
+
+    <button type="button" class="btn btn-pri btn-full" onclick="submitAdminCreateUser()">
+      ${ico('plus', 16)} Tạo tài khoản trên Cloud
+    </button>
+  `);
+}
+
+async function submitAdminCreateUser() {
+  if (!navigator.onLine || !cloudReady || !db || !fb) {
+    toast('Cần kết nối mạng để tạo tài khoản', 'warn');
+    return;
+  }
+  const uKey = normalizeUsername(document.getElementById('admNewUser')?.value);
+  const displayName = (document.getElementById('admNewName')?.value || '').trim() || uKey;
+  const pass = (document.getElementById('admNewPass')?.value || '').trim();
+  const role = document.getElementById('admNewRole')?.value || 'student';
+  const days = parseInt(document.getElementById('admNewExpiry')?.value || '0', 10);
+
+  if (!uKey || uKey.length < 3) { toast('Tên đăng nhập tối thiểu 3 ký tự', 'warn'); return; }
+  if (!pass || pass.length < 4) { toast('Mật khẩu tối thiểu 4 ký tự', 'warn'); return; }
+
+  const existSnap = await fb.getDoc(accountDocRef(uKey));
+  if (existSnap.exists()) {
+    toast(`Tài khoản @${uKey} đã tồn tại!`, 'bad');
+    return;
+  }
+
+  const passHash = await hashPassword(uKey, pass);
+  const expiresAt = days > 0 ? (Date.now() + days * 86400000) : null;
+
+  await fb.setDoc(accountDocRef(uKey), {
+    username: uKey,
+    usernameKey: uKey,
+    displayName,
+    role,
+    status: 'active',
+    passHash,
+    expiresAt,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  });
+
+  closeSheet();
+  toast(`Đã tạo tài khoản @${uKey}!`, 'ok');
+}
+
+function openAdminEditUserSheet(uKey) {
+  const acc = ADMIN_ACCOUNTS.find(a => a.usernameKey === uKey);
+  if (!acc) return;
+  const curExpStr = acc.expiresAt ? new Date(Number(acc.expiresAt)).toISOString().slice(0, 10) : '';
+
+  openSheet(`Sửa tài khoản @${uKey}`, `
+    <label class="form-lbl">Họ tên hiển thị</label>
+    <input type="text" id="admEditName" value="${esc(acc.displayName || uKey)}" style="width:100%;">
+
+    <label class="form-lbl">Vai trò</label>
+    <select id="admEditRole" style="width:100%;" ${uKey === 'admin' ? 'disabled' : ''}>
+      <option value="student" ${acc.role === 'student' ? 'selected' : ''}>Học viên</option>
+      <option value="vip" ${acc.role === 'vip' ? 'selected' : ''}>VIP</option>
+      <option value="teacher" ${acc.role === 'teacher' ? 'selected' : ''}>Giảng viên</option>
+      <option value="admin" ${acc.role === 'admin' || uKey === 'admin' ? 'selected' : ''}>Admin</option>
+    </select>
+
+    <label class="form-lbl">Gia hạn nhanh từ hôm nay</label>
+    <select id="admEditExtendPreset" style="width:100%;" onchange="if(this.value==='forever'){document.getElementById('admEditExpDate').value='';}else if(this.value){const d=new Date(Date.now()+Number(this.value)*86400000);document.getElementById('admEditExpDate').value=d.toISOString().slice(0,10);}">
+      <option value="">-- Giữ nguyên hoặc chọn mốc gia hạn --</option>
+      <option value="30">+30 ngày từ hôm nay</option>
+      <option value="90">+90 ngày từ hôm nay</option>
+      <option value="365">+365 ngày từ hôm nay</option>
+      <option value="forever">Đặt Vĩnh viễn (Không giới hạn)</option>
+    </select>
+
+    <label class="form-lbl">Hoặc chọn ngày hết hạn cụ thể (để trống = Vĩnh viễn)</label>
+    <input type="date" id="admEditExpDate" value="${curExpStr}" style="width:100%;">
+
+    <label class="form-lbl">Đặt lại mật khẩu mới (để trống nếu giữ mật khẩu cũ)</label>
+    <input type="text" id="admEditNewPass" placeholder="Nhập mật khẩu mới nếu cần đổi..." style="width:100%; margin-bottom:16px;">
+
+    <button type="button" class="btn btn-pri btn-full" onclick="submitAdminEditUser('${esc(uKey)}')">Lưu thay đổi</button>
+  `);
+}
+
+async function submitAdminEditUser(uKey) {
+  const acc = ADMIN_ACCOUNTS.find(a => a.usernameKey === uKey);
+  if (!acc || !db || !fb) return;
+
+  const displayName = (document.getElementById('admEditName')?.value || '').trim() || uKey;
+  const role = uKey === 'admin' ? 'admin' : (document.getElementById('admEditRole')?.value || acc.role || 'student');
+  const expDateVal = document.getElementById('admEditExpDate')?.value || '';
+  const newPass = (document.getElementById('admEditNewPass')?.value || '').trim();
+
+  let expiresAt = null;
+  if (expDateVal) {
+    const dt = new Date(expDateVal + 'T23:59:59');
+    if (!isNaN(dt.getTime())) expiresAt = dt.getTime();
+  }
+
+  let passHash = acc.passHash;
+  if (newPass) {
+    if (newPass.length < 4) { toast('Mật khẩu mới tối thiểu 4 ký tự', 'warn'); return; }
+    passHash = await hashPassword(uKey, newPass);
+  }
+
+  await fb.setDoc(accountDocRef(uKey), {
+    ...acc,
+    displayName,
+    role,
+    expiresAt,
+    passHash,
+    updatedAt: Date.now()
+  });
+
+  closeSheet();
+  toast(`Đã cập nhật tài khoản @${uKey}`, 'ok');
+}
+
+async function adminToggleLockUser(uKey) {
+  const acc = ADMIN_ACCOUNTS.find(a => a.usernameKey === uKey);
+  if (!acc || uKey === 'admin') return;
+  const nextStatus = acc.status === 'locked' ? 'active' : 'locked';
+  await fb.setDoc(accountDocRef(uKey), { ...acc, status: nextStatus, updatedAt: Date.now() });
+  toast(nextStatus === 'locked' ? `Đã khoá tài khoản @${uKey}` : `Đã mở khoá @${uKey}`, 'ok');
+}
+
+async function adminDeleteUser(uKey) {
+  if (uKey === 'admin') return;
+  const ok = await iosConfirm('Xoá tài khoản', `Xoá vĩnh viễn tài khoản @${uKey} khỏi hệ thống?`, 'Xoá');
+  if (!ok) return;
+  await fb.deleteDoc(accountDocRef(uKey));
+  toast(`Đã xoá tài khoản @${uKey}`, 'ok');
+}
+
+function buildAdminDecksView() {
+  return `
+    <div class="ios-card" style="background:#fffbeb;">
+      <div style="font-weight:800; font-size:15px; margin-bottom:6px;">Cấp phát bộ đề cho học viên</div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+        Gửi bản sao bộ đề từ kho của bạn đến tài khoản học viên cụ thể hoặc toàn bộ học viên trên hệ thống.
+      </p>
+      <button type="button" class="btn btn-pri btn-full btn-sm" onclick="openAdminBulkDistributeSheet()">
+        ${ico('send', 15)} Chọn bộ đề &amp; Cấp phát ngay
+      </button>
+    </div>
+
+    ${!ADMIN_ALL_DECKS.length ? `<div class="ios-card" style="text-align:center; padding:28px; color:var(--muted);">Chưa có bộ đề nào trên hệ thống.</div>` :
+      ADMIN_ALL_DECKS.map(d => `
+        <div class="ios-card">
+          <div class="row-between" style="align-items:flex-start; margin-bottom:6px;">
+            <div style="font-weight:800; font-size:15px; color:var(--ink);">${esc(d.name)}</div>
+            <span class="chip">${d.questions.length} câu</span>
+          </div>
+          <div class="row-between" style="font-size:12.5px; color:var(--muted);">
+            <span>Chủ sở hữu: <b>@${esc(d.owner)}</b></span>
+            <div class="row" style="gap:6px;">
+              <button type="button" class="btn btn-ok btn-sm" style="padding:5px 9px; font-size:12px;" onclick="openDistributeDeckSheet('${esc(d.id)}')">
+                ${ico('send', 13)} Cấp phát
+              </button>
+              <button type="button" class="btn btn-bad btn-sm" style="padding:5px 9px; font-size:12px;" onclick="adminDeleteAnyDeck('${esc(d.id)}')">
+                ${ico('trash', 13)}
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+  `;
+}
+
+function openDistributeDeckSheet(deckId) {
+  const srcDeck = ADMIN_ALL_DECKS.find(d => d.id === deckId) || DECKS.find(d => d.id === deckId);
+  if (!srcDeck) return;
+  const students = ADMIN_ACCOUNTS.filter(a => a.usernameKey !== srcDeck.owner);
+
+  openSheet('Cấp phát bộ đề', `
+    <div class="ios-card" style="background:#fffbeb; margin-bottom:12px;">
+      <div style="font-size:12px; color:var(--muted); font-weight:700;">BỘ ĐỀ NGUỒN</div>
+      <div style="font-weight:900; font-size:15px;">${esc(srcDeck.name)} (${srcDeck.questions.length} câu)</div>
+    </div>
+
+    <label class="form-lbl">Chọn người nhận</label>
+    <select id="distTargetUser" style="width:100%; margin-bottom:14px;">
+      <option value="__ALL__">Tất cả học viên đang hoạt động (${students.length} tài khoản)</option>
+      ${students.map(s => `<option value="${esc(s.usernameKey)}">${esc(s.displayName || s.usernameKey)} (@${esc(s.usernameKey)})</option>`).join('')}
+    </select>
+
+    <button type="button" class="btn btn-pri btn-full" onclick="executeDistributeDeck('${esc(srcDeck.id)}')">
+      ${ico('send', 16)} Xác nhận gửi bộ đề
+    </button>
+  `);
+}
+
+function openAdminBulkDistributeSheet() {
+  if (!ADMIN_ALL_DECKS.length) { toast('Chưa có bộ đề nào để cấp phát', 'warn'); return; }
+  openSheet('Cấp phát bộ đề hàng loạt', `
+    <label class="form-lbl">1. Chọn bộ đề muốn gửi</label>
+    <select id="bulkDeckId" style="width:100%; margin-bottom:10px;">
+      ${ADMIN_ALL_DECKS.map(d => `<option value="${esc(d.id)}">${esc(d.name)} (${d.questions.length} câu - @${esc(d.owner)})</option>`).join('')}
+    </select>
+
+    <label class="form-lbl">2. Chọn người nhận</label>
+    <select id="distTargetUser" style="width:100%; margin-bottom:14px;">
+      <option value="__ALL__">Tất cả học viên đang hoạt động</option>
+      ${ADMIN_ACCOUNTS.map(s => `<option value="${esc(s.usernameKey)}">${esc(s.displayName || s.usernameKey)} (@${esc(s.usernameKey)})</option>`).join('')}
+    </select>
+
+    <button type="button" class="btn btn-pri btn-full" onclick="executeDistributeDeck(document.getElementById('bulkDeckId').value)">
+      ${ico('send', 16)} Phát hành bộ đề
+    </button>
+  `);
+}
+
+async function executeDistributeDeck(deckId) {
+  const srcDeck = ADMIN_ALL_DECKS.find(d => d.id === deckId) || DECKS.find(d => d.id === deckId);
+  const target = document.getElementById('distTargetUser')?.value;
+  if (!srcDeck || !target || !db || !fb) return;
+
+  let recipients = [];
+  if (target === '__ALL__') {
+    recipients = ADMIN_ACCOUNTS.filter(a => a.usernameKey !== srcDeck.owner && a.status !== 'locked').map(a => a.usernameKey);
+  } else {
+    recipients = [target];
+  }
+
+  if (!recipients.length) { toast('Không có người nhận phù hợp', 'warn'); return; }
+
+  for (const rKey of recipients) {
+    const newId = uid('deck');
+    await fb.setDoc(deckDocRef(newId), {
+      id: newId,
+      name: srcDeck.name,
+      owner: rKey,
+      questionsJson: JSON.stringify(srcDeck.questions || []),
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    });
+  }
+
+  closeSheet();
+  toast(`Đã gửi bộ đề cho ${recipients.length} tài khoản!`, 'ok');
+}
+
+async function adminDeleteAnyDeck(deckId) {
+  const ok = await iosConfirm('Xoá bộ đề', 'Xoá vĩnh viễn bộ đề này khỏi đám mây?', 'Xoá');
+  if (!ok) return;
+  await fb.deleteDoc(deckDocRef(deckId));
+  toast('Đã xoá bộ đề', 'ok');
+}
+
+async function loadAllStudentStatesForAdmin() {
+  if (!cloudReady || !db || !fb) return;
+  try {
+    const snap = await fb.getDocs(statesColRef());
+    const map = {};
+    snap.forEach(d => {
+      const data = d.data();
+      let answers = {}, exams = {};
+      try { answers = data.answersJson ? JSON.parse(data.answersJson) : {}; } catch (e) {}
+      try { exams = data.examsJson ? JSON.parse(data.examsJson) : {}; } catch (e) {}
+      map[d.id] = { answers, exams };
+    });
+    ADMIN_STATES_MAP = map;
+    if (CUR_TAB === 'admin' && ADMIN_SUBTAB === 'progress') renderAdmin();
+  } catch (e) {}
+}
+
+function buildAdminProgressView() {
+  return `
+    <div class="row-between" style="margin-bottom:12px;">
+      <span style="font-size:13px; font-weight:700; color:var(--muted);">Thống kê học tập toàn hệ thống</span>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="loadAllStudentStatesForAdmin()">${ico('refresh', 14)} Làm mới</button>
+    </div>
+    ${ADMIN_ACCOUNTS.map(acc => {
+      const uKey = acc.usernameKey;
+      const st = ADMIN_STATES_MAP[uKey] || { answers: {}, exams: {} };
+      let totalDone = 0;
+      Object.values(st.answers || {}).forEach(obj => { totalDone += Object.keys(obj || {}).length; });
+      let examCount = 0, bestScore = 0;
+      Object.values(st.exams || {}).forEach(list => {
+        (list || []).forEach(ex => {
+          examCount++;
+          if (Number(ex.score) > bestScore) bestScore = Number(ex.score);
+        });
+      });
+
+      return `
+        <div class="ios-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div style="font-weight:800; font-size:15px;">${esc(acc.displayName || uKey)} <span style="color:var(--muted); font-weight:600;">(@${esc(uKey)})</span></div>
+            <span class="chip">${examCount} bài thi</span>
+          </div>
+          <div style="font-size:13px; color:var(--muted);">
+            Đã ôn tập: <b>${totalDone}</b> câu · Điểm thi cao nhất: <b style="color:#047857;">${examCount ? bestScore + '/10' : 'Chưa thi'}</b>
+          </div>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
+function buildAdminPatchView() {
+  const curVer = getCurrentAppVersion();
+  const curBuild = getCurrentAppBuild();
+  const liveMeta = REMOTE_PATCH_META;
+  const nextBuild = Math.max(curBuild + 1, Number(liveMeta?.build || 0) + 1);
+  const suggestedVer = `1.2.${nextBuild - 1}`;
+
+  return `
+    <div class="ios-card" style="background:#fffbeb;">
+      <div style="font-weight:900; font-size:15.5px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+        ${ico('spark', 18)} Trạng thái Bản vá trên Đám mây
+      </div>
+      <div style="font-size:13px; color:var(--ink); display:flex; flex-direction:column; gap:4px;">
+        <div>• Bản đang chạy trên máy này: <b>v${esc(curVer)} (Build #${curBuild})</b></div>
+        <div>• Bản vá đang phát hành trên Cloud: <b>${liveMeta ? `v${esc(liveMeta.version)} (Build #${liveMeta.build}) – ${esc(liveMeta.title)}` : 'Chưa có bản vá nào'}</b></div>
+      </div>
+      ${liveMeta ? `
+        <button type="button" class="btn btn-bad btn-sm" style="margin-top:10px;" onclick="adminClearRemotePatch()">
+          ${ico('trash', 14)} Thu hồi bản vá trên Cloud
+        </button>
+      ` : ''}
+    </div>
+
+    <div class="ios-card">
+      <div style="font-weight:900; font-size:16px; margin-bottom:4px;">Phát hành Bản vá OTA mới</div>
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+        Tải tệp <code>index.html</code> mới lên đây: tất cả iPhone đã cài app sẽ tự động cập nhật bản vá ngay khi mở app mà không cần build lại tệp <code>.ipa</code>.
+      </p>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label class="form-lbl">Số phiên bản</label>
+          <input type="text" id="patchVerInput" value="${esc(suggestedVer)}" placeholder="1.2.2" style="width:100%;">
+        </div>
+        <div>
+          <label class="form-lbl">Số Build (phải lớn hơn ${curBuild})</label>
+          <input type="number" id="patchBuildInput" value="${nextBuild}" min="${curBuild + 1}" style="width:100%;">
+        </div>
+      </div>
+
+      <label class="form-lbl">Tiêu đề bản vá</label>
+      <input type="text" id="patchTitleInput" value="Bản vá cập nhật tính năng &amp; tối ưu" style="width:100%;">
+
+      <label class="form-lbl">Nội dung cập nhật (Changelog)</label>
+      <textarea id="patchChangelogInput" style="min-height:74px;" placeholder="- Sửa lỗi...&#10;- Thêm tính năng...">- Cải thiện tốc độ đồng bộ và bổ sung tính năng mới.</textarea>
+
+      <label class="form-lbl">1. Chọn tệp index.html bản mới (Khuyên dùng)</label>
+      <input type="file" id="patchHtmlFileInput" accept=".html,text/html" class="hidden" onchange="handlePatchHtmlSelected(event)">
+      <button type="button" class="btn btn-ghost btn-full btn-sm" style="margin-bottom:6px;" onclick="document.getElementById('patchHtmlFileInput').click()">
+        ${ico('upload', 16)} ${PATCH_UPLOADED_FILENAME ? `Đã nạp: ${esc(PATCH_UPLOADED_FILENAME)} (${Math.round(PATCH_UPLOADED_HTML.length / 1024)} KB)` : 'Chọn tệp HTML bản vá (.html)'}
+      </button>
+
+      <label class="form-lbl">2. Hoặc dán mã vá nóng JS (tuỳ chọn nếu không up HTML)</label>
+      <textarea id="patchHotfixJsInput" style="min-height:68px; font-family:monospace; font-size:13px !important;" placeholder="// Mã JavaScript chạy nóng nếu không tải file HTML..."></textarea>
+
+      <label class="row" style="margin:12px 0 14px; font-size:13.5px; font-weight:700; cursor:pointer;">
+        <input type="checkbox" id="patchMandatoryInput" style="width:18px; height:18px; accent-color:var(--pri2);">
+        <span>Bắt buộc người dùng cập nhật ngay</span>
+      </label>
+
+      <button type="button" class="btn btn-pri btn-full" id="btnPublishPatch" onclick="publishOtaPatchToCloud()">
+        ${ico('rocket', 17)} Phát hành bản vá lên Cloud
+      </button>
+    </div>
+  `;
+}
+
+function handlePatchHtmlSelected(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  e.target.value = '';
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const content = String(ev.target?.result || '');
+    if (!content.includes('</html>')) {
+      toast('Tệp HTML không hợp lệ (thiếu thẻ đóng </html>)', 'bad');
+      return;
+    }
+    PATCH_UPLOADED_HTML = content;
+    PATCH_UPLOADED_FILENAME = file.name;
+    renderAdmin();
+    toast(`Đã nạp tệp bản vá "${file.name}"`, 'ok');
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+async function publishOtaPatchToCloud() {
+  if (!navigator.onLine || !cloudReady || !db || !fb) {
+    toast('Cần kết nối mạng để phát hành bản vá', 'warn');
+    return;
+  }
+  const version = (document.getElementById('patchVerInput')?.value || '').trim();
+  const build = parseInt(document.getElementById('patchBuildInput')?.value || '0', 10);
+  const title = (document.getElementById('patchTitleInput')?.value || '').trim() || `Bản vá v${version}`;
+  const changelog = (document.getElementById('patchChangelogInput')?.value || '').trim();
+  const hotfixJs = (document.getElementById('patchHotfixJsInput')?.value || '').trim();
+  const mandatory = !!document.getElementById('patchMandatoryInput')?.checked;
+
+  if (!version || build <= getCurrentAppBuild()) {
+    toast(`Số Build phải lớn hơn ${getCurrentAppBuild()}`, 'warn');
+    return;
+  }
+  if (!PATCH_UPLOADED_HTML && !hotfixJs) {
+    toast('Vui lòng chọn tệp HTML bản mới hoặc nhập mã JS vá nóng', 'warn');
+    return;
+  }
+
+  const btn = document.getElementById('btnPublishPatch');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang phát hành lên Cloud...'; }
+
+  try {
+    const patchId = uid('patch');
+    let patchHtmlDirect = '';
+    let chunkCount = 0;
+
+    if (PATCH_UPLOADED_HTML) {
+      // Tự động cập nhật số version/build bên trong HTML tải lên để tránh lặp vòng cập nhật
+      let preparedHtml = PATCH_UPLOADED_HTML
+        .replace(/window\.__NGONLU_BASE_VERSION__\s*=\s*['"][^'"]+['"]/, `window.__NGONLU_BASE_VERSION__ = '${version.replace(/'/g, '')}'`)
+        .replace(/window\.__NGONLU_BASE_BUILD__\s*=\s*\d+/, `window.__NGONLU_BASE_BUILD__ = ${build}`);
+
+      const CHUNK_SIZE = 600000;
+      if (preparedHtml.length <= CHUNK_SIZE) {
+        patchHtmlDirect = preparedHtml;
+      } else {
+        chunkCount = Math.ceil(preparedHtml.length / CHUNK_SIZE);
+        for (let i = 0; i < chunkCount; i++) {
+          const slice = preparedHtml.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+          await fb.setDoc(patchChunkDocRef(`${patchId}_${i}`), {
+            patchId,
+            index: i,
+            data: slice,
+            createdAt: Date.now()
+          });
+        }
+      }
+    }
+
+    await fb.setDoc(patchInfoDocRef(), {
+      patchId,
+      version,
+      build,
+      title,
+      changelog,
+      mandatory,
+      patchHtml: patchHtmlDirect,
+      chunkCount,
+      hotfixJs,
+      publishedBy: currentUser.usernameKey,
+      publishedAt: Date.now()
+    });
+
+    PATCH_UPLOADED_HTML = '';
+    PATCH_UPLOADED_FILENAME = '';
+    toast(`Đã phát hành bản vá v${version} (Build #${build})!`, 'ok');
+    renderAdmin();
+  } catch (e) {
+    toast('Lỗi phát hành bản vá: ' + e.message, 'bad');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Phát hành bản vá lên Cloud'; }
+  }
+}
+
+async function adminClearRemotePatch() {
+  const ok = await iosConfirm('Thu hồi bản vá', 'Xoá thông báo bản vá hiện tại trên Firebase Cloud?', 'Thu hồi');
+  if (!ok) return;
+  await fb.deleteDoc(patchInfoDocRef());
+  REMOTE_PATCH_META = null;
+  toast('Đã thu hồi bản vá trên Cloud', 'ok');
+  renderAdmin();
+}
+
+/* =========================================================
+   THÊM / SỬA / XOÁ CÂU HỎI & XUẤT JSON
+   ========================================================= */
+function openEditQuestionSheet(qId) {
+  const deck = getCurDeck();
+  if (!deck) return;
+  const isNew = qId === '__NEW__';
+  const q = isNew ? { q: '', opts: ['', '', '', ''], a: 0 } : deck.questions.find(x => x.id === qId);
+  if (!q) return;
+  const letters = ['A', 'B', 'C', 'D'];
+  openSheet(isNew ? 'Thêm câu hỏi mới' : 'Sửa câu hỏi', `
+    <label class="form-lbl">Nội dung câu hỏi</label>
+    <textarea id="editQText" style="min-height:85px; margin-bottom:12px;">${esc(q.q)}</textarea>
+    <label class="form-lbl">Các đáp án (chọn đáp án đúng)</label>
+    ${[0, 1, 2, 3].map(i => `
+      <div class="row" style="flex-wrap:nowrap; margin-bottom:8px;">
+        <input type="radio" name="editCorrectOpt" value="${i}" ${i === q.a ? 'checked' : ''} style="width:20px; height:20px; accent-color:var(--ok);">
+        <b>${letters[i]}.</b>
+        <input type="text" id="editOpt_${i}" value="${esc(q.opts[i] || '')}" style="flex:1;">
+      </div>
+    `).join('')}
+    <button type="button" class="btn btn-pri btn-full" style="margin-top:10px;" onclick="saveDeckQuestion('${esc(qId)}')">Lưu câu hỏi</button>
+  `);
+}
+
+async function saveDeckQuestion(qId) {
+  const deck = getCurDeck();
+  if (!deck) return;
+  const qText = (document.getElementById('editQText')?.value || '').trim();
+  if (!qText) { toast('Nội dung câu hỏi không được để trống', 'warn'); return; }
+  const opts = [0, 1, 2, 3].map(i => (document.getElementById(`editOpt_${i}`)?.value || '').trim() || `Đáp án ${String.fromCharCode(65 + i)}`);
+  const checked = document.querySelector('input[name="editCorrectOpt"]:checked');
+  const aIdx = checked ? parseInt(checked.value, 10) : 0;
+
+  let updated = [...deck.questions];
+  if (qId === '__NEW__') updated.push({ id: uid('q'), q: qText, opts, a: aIdx });
+  else updated = updated.map(x => x.id === qId ? { ...x, q: qText, opts, a: aIdx } : x);
+
+  await saveDeckToCloud({ ...deck, questions: updated });
+  closeSheet();
+  toast('Đã lưu câu hỏi lên đám mây', 'ok');
+}
+
+function openEditPreviewSheet(idx) {
+  const q = CV_PREVIEW[idx];
+  if (!q) return;
+  const letters = ['A', 'B', 'C', 'D'];
+  openSheet(`Sửa câu #${idx + 1}`, `
+    <textarea id="editPrevQ" style="min-height:85px; margin-bottom:12px;">${esc(q.q)}</textarea>
+    ${[0, 1, 2, 3].map(i => `
+      <div class="row" style="flex-wrap:nowrap; margin-bottom:8px;">
+        <input type="radio" name="editPrevOpt" value="${i}" ${i === q.a ? 'checked' : ''} style="width:20px; height:20px; accent-color:var(--ok);">
+        <b>${letters[i]}.</b>
+        <input type="text" id="editPrevOpt_${i}" value="${esc(q.opts[i] || '')}" style="flex:1;">
+      </div>
+    `).join('')}
+    <button type="button" class="btn btn-pri btn-full" style="margin-top:10px;" onclick="savePreviewQuestion(${idx})">Cập nhật</button>
+  `);
+}
+
+function savePreviewQuestion(idx) {
+  const qText = (document.getElementById('editPrevQ')?.value || '').trim();
+  if (!qText) return;
+  const opts = [0, 1, 2, 3].map(i => (document.getElementById(`editPrevOpt_${i}`)?.value || '').trim() || `Đáp án ${String.fromCharCode(65 + i)}`);
+  const checked = document.querySelector('input[name="editPrevOpt"]:checked');
+  const aIdx = checked ? parseInt(checked.value, 10) : 0;
+  CV_PREVIEW[idx] = { ...CV_PREVIEW[idx], q: qText, opts, a: aIdx };
+  closeSheet();
+  renderLibrary();
+  toast('Đã cập nhật câu hỏi', 'ok');
+}
+
+async function deleteDeckQuestion(qId) {
+  const deck = getCurDeck();
+  if (!deck) return;
+  const ok = await iosConfirm('Xoá câu hỏi', 'Bạn có chắc muốn xoá câu hỏi này khỏi bộ đề?', 'Xoá');
+  if (!ok) return;
+  await saveDeckToCloud({ ...deck, questions: deck.questions.filter(x => x.id !== qId) });
+  toast('Đã xoá câu hỏi', 'ok');
+}
+
+function exportCurrentDeckJson() {
+  const deck = getCurDeck();
+  if (!deck) return;
+  const blob = new Blob([JSON.stringify({ name: deck.name, questions: deck.questions }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${deck.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`;
+  a.click();
+  toast('Đã xuất file JSON', 'ok');
+}
+
+/* =========================================================
+   BỘ PHÂN TÍCH FILE PDF / TXT / JSON
+   ========================================================= */
+let pdfJsLoadingPromise = null;
+
+function ensurePdfJsLoaded() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (pdfJsLoadingPromise) return pdfJsLoadingPromise;
+  const cdns = [
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+    'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js'
+  ];
+  pdfJsLoadingPromise = new Promise(async (resolve, reject) => {
+    for (const url of cdns) {
+      try {
+        await new Promise((res, rej) => {
+          const s = document.createElement('script');
+          s.src = url; s.onload = res; s.onerror = rej;
+          document.head.appendChild(s);
+        });
+        if (window.pdfjsLib) { resolve(window.pdfjsLib); return; }
+      } catch (e) {}
+    }
+    pdfJsLoadingPromise = null;
+    reject(new Error('Không tải được thư viện đọc PDF.'));
+  });
+  return pdfJsLoadingPromise;
+}
+
+function buildLinesFromPdfItems(items) {
+  const lines = [];
+  items.forEach(it => {
+    const x = it.transform ? it.transform[4] : 0;
+    const y = it.transform ? it.transform[5] : 0;
+    const w = it.width || (it.str.length * 4.5);
+    let lineObj = lines.find(l => Math.abs(l.y - y) <= 4.5);
+    if (!lineObj) { lineObj = { y, parts: [] }; lines.push(lineObj); }
+    lineObj.parts.push({ x, w, str: it.str });
+  });
+  lines.sort((a, b) => b.y - a.y);
+  return lines.map(l => {
+    l.parts.sort((a, b) => a.x - b.x);
+    let out = '';
+    for (let i = 0; i < l.parts.length; i++) {
+      const cur = l.parts[i];
+      if (i === 0) out = cur.str;
+      else {
+        const prev = l.parts[i - 1];
+        const gap = cur.x - (prev.x + prev.w);
+        if (gap > 22) out += '    ' + cur.str;
+        else if (gap > 1.8) out += ' ' + cur.str;
+        else out += cur.str;
+      }
+    }
+    return out.replace(/[☐☑✓✔■□▪▫]/g, '').replace(/[ ]{2,}/g, ' ').trim();
+  }).filter(Boolean).join('\n');
+}
+
+async function extractTextFromPdfBuffer(arrayBuffer) {
+  const pdfjs = await ensurePdfJsLoaded();
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(arrayBuffer), disableWorker: true, useWorkerFetch: false, isEvalSupported: false }).promise;
+  const pageTexts = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    const items = (tc.items || []).filter(it => it && typeof it.str === 'string' && it.str.trim() !== '');
+    if (!items.length) continue;
+    const pageStr = buildLinesFromPdfItems(items);
+    if (pageStr) pageTexts.push(pageStr);
+  }
+  return pageTexts.join('\n');
+}
+
+function cleanOptionPrefix(str) {
+  let s = String(str || '').trim();
+  s = s.replace(/^(?:\([A-J]\)|\[[A-J]\]|[A-J][\.\)\:\/])\s*/i, '');
+  s = s.replace(/^(?:\([A-J]\)|\[[A-J]\]|[A-J][\.\)\:\/])\s*/i, '');
+  s = s.replace(/^[A-D]\s+(?=[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ])/, '');
+  return s.trim();
+}
+function cleanQuestionPrefix(str) {
+  const raw = String(str || '').trim();
+  return raw.replace(/^(?:Câu\s*(?:hỏi\s*)?\d+|Bài\s*\d+|Question\s*\d+|Q\.?\s*\d+|\d+)\s*[\.\:\)\-\/]?\s*/i, '').trim() || raw;
+}
+
+function parseJsonQuestions(content) {
+  const parsed = JSON.parse(content.replace(/^\uFEFF/, '').trim());
+  const arr = Array.isArray(parsed) ? parsed : (parsed?.questions || parsed?.data || parsed?.items || []);
+  if (!Array.isArray(arr)) return { name: '', questions: [] };
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const normalized = [];
+
+  arr.forEach(item => {
+    if (!item || typeof item !== 'object') return;
+    const qText = String(item.q ?? item.question ?? item.stem ?? item.title ?? item.text ?? '').trim();
+    if (!qText) return;
+    const rawOpts = item.o ?? item.opts ?? item.options ?? item.choices ?? null;
+    let opts = [];
+    if (Array.isArray(rawOpts)) {
+      opts = rawOpts.map(o => cleanOptionPrefix(typeof o === 'object' ? (o.text ?? o.label ?? '') : o)).filter(Boolean);
+    } else if (rawOpts && typeof rawOpts === 'object') {
+      opts = letters.map(L => rawOpts[L] ?? rawOpts[L.toLowerCase()]).filter(v => v !== undefined).map(cleanOptionPrefix);
+    }
+    if (opts.length < 2) return;
+    let rawAns = item.a ?? item.answer ?? item.correct ?? 0;
+    let aVal = Array.isArray(rawAns) ? (rawAns[0] ?? 0) : rawAns;
+    let aIdx = 0;
+    if (typeof aVal === 'number') aIdx = aVal;
+    else if (typeof aVal === 'string') {
+      const lm = aVal.trim().match(/^([A-H])/i);
+      if (lm) aIdx = lm[1].toUpperCase().charCodeAt(0) - 65;
+      else if (/^\d+$/.test(aVal.trim())) aIdx = parseInt(aVal.trim(), 10);
+    }
+    if (opts.length > 4) opts = opts.slice(0, 4);
+    normalized.push({ id: uid('q'), q: cleanQuestionPrefix(qText), opts, a: Math.max(0, Math.min(opts.length - 1, aIdx)) });
+  });
+  return { name: (!Array.isArray(parsed) && parsed?.name) ? String(parsed.name).trim() : '', questions: normalized };
+}
+
+function extractAnswerKeyMap(rawText) {
+  const keyMap = {};
+  let hits = 0;
+  const lines = rawText.replace(/\r\n/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
+  for (let i = 0; i < lines.length - 1; i++) {
+    const qLine = lines[i], aLine = lines[i + 1];
+    if (/^C\s*â\s*u\s+\d+(?:\s+\d+)+$/i.test(qLine) && /^(?:Đ\s*\/\s*A|ĐA|Đáp\s*án)\s+/i.test(aLine)) {
+      const nums = (qLine.match(/\d+/g) || []).map(n => parseInt(n, 10));
+      const tokens = aLine.replace(/^(?:Đ\s*\/\s*A|ĐA|Đáp\s*án)\s+/i, '').trim().replace(/\s*,\s*/g, ',').split(/\s+/).filter(Boolean);
+      const count = Math.min(nums.length, tokens.length);
+      for (let k = 0; k < count; k++) {
+        const ls = (tokens[k].toUpperCase().match(/[A-J]/g) || []);
+        if (nums[k] >= 1 && nums[k] <= 5000 && ls.length) { keyMap[nums[k]] = ls; hits++; }
+      }
+      i++;
+    }
+  }
+  if (hits >= 3) return keyMap;
+
+  let tailText = rawText;
+  const tailMatch = rawText.match(/(?:B\s*Ả\s*N\s*G\s+Đ\s*Á\s*P\s+Á\s*N|ĐÁP\s+ÁN\s+THAM\s+KHẢO|---\s*H\s*Ế\s*T\s*---)[\s\S]*$/i);
+  if (tailMatch) tailText = tailMatch[0];
+  const regex = /(?:^|[\s\|,;])(?:Câu\s*)?(\d{1,4})\s*[\.\-\:\)\/]\s*([A-J])(?=$|[\s\|,;\.\)])/gi;
+  let m;
+  while ((m = regex.exec(tailText)) !== null) {
+    const qNum = parseInt(m[1], 10);
+    if (qNum >= 1 && qNum <= 5000) { keyMap[qNum] = [m[2].toUpperCase()]; hits++; }
+  }
+  return hits >= 3 ? keyMap : {};
+}
+
+function normalizeEduQuizQuestionUnit(qText, optEntries, ansLetters, inlineAnsIdx) {
+  let stem = String(qText || '').replace(/\s{2,}/g, ' ').trim();
+  let entries = optEntries.map(e => ({ letters: [...e.letters], text: String(e.text || '').replace(/\s{2,}/g, ' ').trim() }));
+
+  while (entries.length > 4) {
+    const first = entries[0];
+    const stemEndsOpen = !/[:?\.…]$/.test(stem);
+    if (stemEndsOpen && (/[:?]$/.test(first.text) || /^[a-zàáâãèéêìíòóôõùúăđĩũơưạ-ỹ]/.test(first.text))) {
+      stem = `${stem} ${first.text}`.trim();
+      entries.shift();
+      continue;
+    }
+    let mergedIdx = entries.findIndex((e, i) => i > 0 && /^[a-zàáâãèéêìíòóôõùúăđĩũơưạ-ỹ]/.test(e.text));
+    if (mergedIdx > 0) {
+      entries[mergedIdx - 1].text = `${entries[mergedIdx - 1].text} ${entries[mergedIdx].text}`.trim();
+      entries[mergedIdx - 1].letters.push(...entries[mergedIdx].letters);
+      entries.splice(mergedIdx, 1);
+      continue;
+    }
+    break;
+  }
+  if (entries.length > 4) entries = entries.slice(0, 4);
+  if (entries.length < 2) return null;
+
+  let finalAns = 0;
+  if (inlineAnsIdx !== null && inlineAnsIdx >= 0 && inlineAnsIdx < entries.length) finalAns = inlineAnsIdx;
+  else if (Array.isArray(ansLetters) && ansLetters.length) {
+    const foundIdx = entries.findIndex(e => e.letters.some(L => ansLetters.includes(L)));
+    finalAns = foundIdx >= 0 ? foundIdx : Math.max(0, Math.min(entries.length - 1, ansLetters[0].charCodeAt(0) - 65));
+  }
+
+  const cleanOpts = [0, 1, 2, 3].map(i => (entries[i]?.text || `Đáp án ${String.fromCharCode(65 + i)}`).replace(/^[A-D]\s+(?=[A-ZÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚĂĐĨŨƠƯẠ-Ỹ])/, '').trim());
+  return { id: uid('q'), q: cleanQuestionPrefix(stem), opts: cleanOpts, a: Math.max(0, Math.min(3, finalAns)) };
+}
+
+function parseTabularQuestions(rawText) {
+  const results = [];
+  rawText.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+    if (!line.includes('\t')) return;
+    const cols = line.split('\t').map(c => c.trim()).filter(Boolean);
+    if (cols.length < 5) return;
+    let qText = '', optCols = [], ansCol = '';
+    if (/^(?:câu\s*)?\d+[\.\)\:]?$/i.test(cols[0]) && cols.length >= 6) { qText = cols[1]; optCols = cols.slice(2, 6); ansCol = cols[6] || ''; }
+    else { qText = cleanQuestionPrefix(cols[0]); optCols = cols.slice(1, 5); ansCol = cols[5] || ''; }
+    if (!qText || optCols.length < 4) return;
+    let ansIdx = 0;
+    const am = ansCol.match(/([A-D])/i);
+    if (am) ansIdx = am[1].toUpperCase().charCodeAt(0) - 65;
+    results.push({ id: uid('q'), q: qText, opts: optCols.map(cleanOptionPrefix), a: Math.max(0, Math.min(3, ansIdx)) });
+  });
+  return results;
+}
+
+async function handleFileUpload(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  e.target.value = '';
+  const lower = file.name.toLowerCase();
+  UPLOADED_FILE_NAME = file.name.replace(/\.(pdf|txt|json)$/i, '').trim();
+
+  if (lower.endsWith('.pdf')) {
+    UPLOAD_STATUS_MSG = `Đang đọc PDF "${file.name}"...`;
+    renderLibrary();
+    try {
+      const text = await extractTextFromPdfBuffer(await file.arrayBuffer());
+      UPLOAD_STATUS_MSG = '';
+      LAST_EXTRACTED_RAW_TEXT = text || '';
+      if (!text.trim()) { renderLibrary(); toast('PDF dạng ảnh scan, không có lớp chữ', 'warn'); return; }
+      parseRawTextToPreview(text);
+    } catch (err) {
+      UPLOAD_STATUS_MSG = ''; renderLibrary();
+      toast('Lỗi đọc PDF: ' + err.message, 'bad');
+    }
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const content = String(ev.target?.result || '');
+    LAST_EXTRACTED_RAW_TEXT = content;
+    if (lower.endsWith('.json') || content.trim().startsWith('[') || content.trim().startsWith('{')) {
+      try {
+        const res = parseJsonQuestions(content);
+        if (!res.questions.length) { toast('File JSON không có câu hỏi hợp lệ', 'warn'); return; }
+        if (res.name) UPLOADED_FILE_NAME = res.name;
+        CV_PREVIEW = res.questions;
+        renderLibrary();
+        toast(`Đã phân tích ${CV_PREVIEW.length} câu từ JSON!`, 'ok');
+      } catch (err) { toast('Lỗi cú pháp JSON', 'bad'); }
+    } else {
+      parseRawTextToPreview(content);
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function parseRawTextToPreview(inputText) {
+  const raw = typeof inputText === 'string' ? inputText : (document.getElementById('rawTextInput')?.value || '');
+  if (!raw.trim()) { toast('Vui lòng nhập nội dung câu hỏi', 'warn'); return; }
+  LAST_EXTRACTED_RAW_TEXT = raw;
+
+  const tabular = parseTabularQuestions(raw);
+  if (tabular.length >= 5) { CV_PREVIEW = tabular; renderLibrary(); toast(`Đã phân tích ${tabular.length} câu!`, 'ok'); return; }
+
+  const answerKeyMap = extractAnswerKeyMap(raw);
+  let bodyRaw = raw.replace(/\r\n/g, '\n');
+  const endIdx = bodyRaw.search(/\n?\s*(?:---\s*H\s*Ế\s*T\s*---|B\s*Ả\s*N\s*G\s+Đ\s*Á\s*P\s+Á\s*N\s+N\s*H\s*A\s*N\s*H|Quét\s+QR\s+làm\s+bài)/i);
+  if (endIdx > 200) bodyRaw = bodyRaw.slice(0, endIdx);
+
+  const normalizedText = bodyRaw.replace(/\t+/g, ' ').split('\n').map(l => l.trim()).filter(l => {
+    if (!l) return false;
+    const c = l.replace(/\s+/g, ' ');
+    if (/^(?:-\s*)?eduquiz(?:\.vn)?|^Trang\s+\d+\s*\/\s*\d+|^Bản\s+cấp\s+riêng|^s1\.eduquiz\.vn/i.test(c)) return false;
+    return true;
+  }).map(line => {
+    let s = line;
+    const isQH = /^(?:Câu\s*(?:hỏi\s*)?\d+|Bài\s*\d+|Question\s*\d+|Q\.?\s*\d+)\s*[\.\:\)\-\/]/i.test(s);
+    if (!isQH) s = s.replace(/\s+(?=\*?(?:\([A-J]\)|\[[A-J]\]|[A-J][\.\)\:\/])\s+)/g, '\n');
+    s = s.replace(/\s+(?=(?:Đáp\s*án(?:\s*đúng)?|Answer|ĐA|Key)\s*[:\-])/gi, '\n');
+    return s;
+  }).filter(Boolean).join('\n');
+
+  const blocks = normalizedText.split(/\n(?=(?:Câu\s*(?:hỏi\s*)?\d+|Bài\s*\d+|Question\s*\d+|Q\.?\s*\d+)\s*[\.\:\)\-\/])/i).map(b => b.trim()).filter(Boolean);
+  const parsed = [];
+
+  blocks.forEach((blk, blkIndex) => {
+    const lines = blk.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2) return;
+    const numMatch = lines[0].match(/^(?:Câu\s*(?:hỏi\s*)?|Bài\s*|Question\s*|Q\.?\s*)?(\d+)/i);
+    const ansLetters = answerKeyMap[numMatch ? parseInt(numMatch[1], 10) : (blkIndex + 1)] || [];
+
+    let qLines = [], optEntries = [], inlineAnsIdx = null;
+    lines.forEach(line => {
+      const am = line.match(/^(?:Đáp\s*án(?:\s*đúng)?|Answer|ĐA|Key)\s*[:\-]?\s*([A-J])/i);
+      if (am) { inlineAnsIdx = am[1].toUpperCase().charCodeAt(0) - 65; return; }
+      const om = line.match(/^(\*?)(?:\(([A-J])\)|\[([A-J])\]|([A-J])[\.\)\:\/])\s*(.*)$/);
+      if (om) {
+        optEntries.push({ letters: [(om[2] || om[3] || om[4]).toUpperCase()], text: cleanOptionPrefix(om[5] || '') });
+        if (om[1] === '*') inlineAnsIdx = optEntries.length - 1;
+        return;
+      }
+      if (!optEntries.length) qLines.push(line);
+      else optEntries[optEntries.length - 1].text = `${optEntries[optEntries.length - 1].text} ${line}`.trim();
+    });
+    if (!qLines.length || optEntries.length < 2) return;
+    const unit = normalizeEduQuizQuestionUnit(qLines.join(' '), optEntries, ansLetters, inlineAnsIdx);
+    if (unit) parsed.push(unit);
+  });
+
+  if (!parsed.length) { SHOW_PASTE_BOX = true; renderLibrary(); toast('Không nhận diện được câu hỏi', 'warn'); return; }
+  CV_PREVIEW = parsed;
+  renderLibrary();
+  toast(`Đã phân tích ${parsed.length} câu hỏi!`, 'ok');
+}
+
+function clearConvertData() {
+  CV_PREVIEW = []; UPLOADED_FILE_NAME = ''; UPLOAD_STATUS_MSG = ''; LAST_EXTRACTED_RAW_TEXT = '';
+  renderLibrary();
+}
+
+async function savePreviewAsNewDeck() {
+  if (!CV_PREVIEW.length) return;
+  const name = (document.getElementById('newDeckFromUploadName')?.value || '').trim() || 'Bộ đề tải lên';
+  const newId = uid('deck');
+  await saveDeckToCloud({ id: newId, name, owner: currentUser.usernameKey, questions: CV_PREVIEW.map(q => ({ ...q, id: uid('q') })), createdAt: Date.now(), updatedAt: Date.now() });
+  CUR_DECK_ID = newId;
+  clearConvertData();
+  SHOW_PASTE_BOX = false;
+  toast(`Đã lưu "${name}" lên Cloud!`, 'ok');
+  switchTab('home');
+}
+
+async function appendPreviewToCurDeck() {
+  const deck = getCurDeck();
+  if (!deck || !CV_PREVIEW.length) return;
+  await saveDeckToCloud({ ...deck, questions: [...deck.questions, ...CV_PREVIEW.map(q => ({ ...q, id: uid('q') }))] });
+  clearConvertData();
+  SHOW_PASTE_BOX = false;
+  toast(`Đã thêm vào "${deck.name}"`, 'ok');
+  setLibSubtab('list');
+}
+
+/* =========================================================
+   TOUCH SWIPE HELPER
+   ========================================================= */
+function bindSwipe(el, onLeft, onRight) {
+  if (!el) return;
+  let sx = 0, sy = 0;
+  el.addEventListener('touchstart', e => {
+    sx = e.changedTouches[0].clientX;
+    sy = e.changedTouches[0].clientY;
+  }, { passive: true });
+  el.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) onLeft();
+      else onRight();
+    }
+  }, { passive: true });
+}
+
+document.getElementById('loginUser').addEventListener('keypress', e => { if (e.key === 'Enter') document.getElementById('loginPass').focus(); });
+document.getElementById('loginPass').addEventListener('keypress', e => { if (e.key === 'Enter') handleLogin(); });
+
+Object.assign(window, {
+  handleLogin, handleLogout, switchTab, selectDeck, openDeckPickerSheet, closeSheet,
+  openDeckActionsSheet, openCreateDeckSheet, submitCreateDeck, openRenameDeckSheet, submitRenameDeck, deleteDeckPrompt,
+  setPracticeFilter, togglePracticeShuffle, newPractice, answerPractice, clearSingleAnswer, movePractice, jumpPractice, openPracticeGridSheet,
+  startExam, selectExamAnswer, submitExamConfirm, moveExam, openExamGridSheet,
+  setLibSubtab, openEditQuestionSheet, saveDeckQuestion, deleteDeckQuestion, exportCurrentDeckJson,
+  handleFileUpload, parseRawTextToPreview, clearConvertData, savePreviewAsNewDeck, appendPreviewToCurDeck, openEditPreviewSheet, savePreviewQuestion,
+  setProfSubtab, openSavedAnswersSheet, openExamHistorySheet, openChangePasswordSheet, submitChangePassword, resetDeckProgress,
+  forceOfflineSave, checkPatchManual, applyOtaPatchNow, revertOtaToBase,
+  setAdminSubtab, openAdminCreateUserSheet, submitAdminCreateUser, openAdminEditUserSheet, submitAdminEditUser,
+  adminToggleLockUser, adminDeleteUser, openDistributeDeckSheet, openAdminBulkDistributeSheet, executeDistributeDeck,
+  adminDeleteAnyDeck, loadAllStudentStatesForAdmin, handlePatchHtmlSelected, publishOtaPatchToCloud, adminClearRemotePatch,
+  renderLibrary, renderExam, renderAdmin
+});
+
+if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', bootApp);
+else bootApp();
+</script>
+</body>
+</html>
