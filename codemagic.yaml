@@ -11,6 +11,8 @@ workflows:
       - name: Cai dat thu vien va dong bo Capacitor iOS
         script: |
           npm install
+          sed -i '' 's/13.0/15.0/g' ios/App/Podfile || true
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj || true
           npx cap sync ios
       - name: Bien dich ung dung iOS
         script: |
@@ -20,6 +22,7 @@ workflows:
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
