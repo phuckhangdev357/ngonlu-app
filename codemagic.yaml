@@ -14,6 +14,24 @@ workflows:
           sed -i '' 's/13.0/15.0/g' ios/App/Podfile || true
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj || true
           npx cap sync ios
+      - name: Tao bieu tuong ung dung iOS (1024x1024)
+        script: |
+          if [ -f "www/icon-512.png" ]; then
+            swift -e '
+            import AppKit
+            let size = NSSize(width: 1024, height: 1024)
+            let img = NSImage(size: size)
+            img.lockFocus()
+            NSColor(red: 1.0, green: 0.984, blue: 0.922, alpha: 1.0).setFill()
+            NSBezierPath(rect: NSRect(origin: .zero, size: size)).fill()
+            if let src = NSImage(contentsOfFile: "www/icon-512.png") {
+              src.draw(in: NSRect(x: 64, y: 64, width: 896, height: 896))
+            }
+            img.unlockFocus()
+            if let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
+              try? png.write(to: URL(fileURLWithPath: "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"))
+            }'
+          fi
       - name: Bien dich ung dung iOS
         script: |
           xcodebuild \
@@ -21,16 +39,16 @@ workflows:
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build \
+            -archivePath build/App.xcarchive \
             IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            clean build
+            clean archive
       - name: Dong goi tep cai dat NGONLU.ipa
         script: |
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -r NGONLU.ipa Payload
+          cp -Rp build/App.xcarchive/Products/Applications/App.app Payload/
+          zip -ry NGONLU.ipa Payload
     artifacts:
       - NGONLU.ipa
