@@ -5,7 +5,7 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       node: latest
-      xcode: latest
+      xcode: 26.6
       cocoapods: default
     scripts:
       - name: Cai dat thu vien va dong bo Capacitor iOS
@@ -36,6 +36,7 @@ workflows:
         script: |
           mkdir -p Payload
           cp -Rp build/App.xcarchive/Products/Applications/App.app Payload/
+          ls -la Payload/App.app/public Payload/App.app/Frameworks || true
           zip -ry NGONLU.ipa Payload
     artifacts:
       - NGONLU.ipa
