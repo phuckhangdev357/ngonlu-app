@@ -1,0 +1,33 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Build NGONLU iOS (.ipa)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      node: latest
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Cai dat thu vien va dong bo Capacitor iOS
+        script: |
+          npm install
+          npx cap sync ios
+      - name: Bien dich ung dung iOS
+        script: |
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build
+      - name: Dong goi tep cai dat NGONLU.ipa
+        script: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r NGONLU.ipa Payload
+    artifacts:
+      - NGONLU.ipa
